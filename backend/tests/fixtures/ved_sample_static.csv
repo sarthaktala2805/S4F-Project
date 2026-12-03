@@ -1,0 +1,6 @@
+VehId,EngineType,Vehicle Class,Engine Configuration & Displacement,Transmission,Drive Wheels,Generalized_Weight[lb]
+10,EV,Car,NO DATA,NO DATA,FWD,3500
+455,EV,Car,NO DATA,NO DATA,FWD,3350
+537,EV,Car,NO DATA,NO DATA,FWD,3450
+11,PHEV,Car,4-FI 1.4L,CVT,FWD,3800
+99,ICE,Car,4-FI 2.0L,Automatic,FWD,3200

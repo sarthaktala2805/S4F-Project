@@ -15,11 +15,17 @@ from sqlalchemy.schema import CreateTable
 import app.models  # noqa: F401 - ensure all ORM tables are registered
 from app.db.base import Base
 from app.db.session import create_engine_for_url
-from app.models import ChargingStation, User, Vehicle, VehicleSpecProvenance
+from app.models import ChargingStation, MLModel, User, Vehicle, VehicleSpecProvenance
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 ALEMBIC_INI_PATH = BACKEND_DIR / "alembic.ini"
-EXPECTED_TABLES = {"users", "vehicles", "vehicle_spec_provenance", "charging_stations"}
+EXPECTED_TABLES = {
+    "users",
+    "vehicles",
+    "vehicle_spec_provenance",
+    "charging_stations",
+    "ml_models",
+}
 
 
 def _make_alembic_config(output_buffer: io.StringIO | None = None) -> Config:
@@ -42,10 +48,19 @@ def test_alembic_upgrade_check_downgrade_and_reupgrade(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Alembic 0001 runs upgrade -> check -> downgrade base -> upgrade head cleanly."""
+    """Alembic 0001 -> 0002 runs upgrade -> check -> downgrade -> upgrade head cleanly."""
     db_url = _sqlite_url(tmp_path / "test_mig.db")
     monkeypatch.setenv("DATABASE_URL", db_url)
     cfg = _make_alembic_config()
+
+    command.upgrade(cfg, "0001")
+    engine = create_engine_for_url(db_url)
+    try:
+        tables_0001 = set(inspect(engine).get_table_names())
+        assert {"users", "vehicles", "vehicle_spec_provenance", "charging_stations"}.issubset(tables_0001)
+        assert "ml_models" not in tables_0001
+    finally:
+        engine.dispose()
 
     command.upgrade(cfg, "head")
 
@@ -85,11 +100,39 @@ def test_alembic_upgrade_check_downgrade_and_reupgrade(
             "is_live_verified",
             "last_live_check_at",
         } <= station_cols
+
+        ml_model_cols = {col["name"] for col in inspector.get_columns("ml_models")}
+        assert {
+            "id",
+            "version",
+            "algorithm",
+            "training_dataset_name",
+            "training_dataset_license",
+            "covered_categories",
+            "real_validation_metrics",
+            "limitations_disclosure",
+            "artifact_path",
+            "is_active",
+            "trained_at",
+            "created_at",
+        } <= ml_model_cols
     finally:
         engine.dispose()
 
     # Verify zero schema drift between ORM models and applied migration
     command.check(cfg)
+
+    # Downgrade 0002 -> 0001 and verify ml_models is removed while core tables remain
+    command.downgrade(cfg, "0001")
+    engine = create_engine_for_url(db_url)
+    try:
+        tables_after_0001_downgrade = set(inspect(engine).get_table_names())
+        assert "ml_models" not in tables_after_0001_downgrade
+        assert {"users", "vehicles", "vehicle_spec_provenance", "charging_stations"}.issubset(
+            tables_after_0001_downgrade
+        )
+    finally:
+        engine.dispose()
 
     # Downgrade to base and confirm all domain tables are removed
     command.downgrade(cfg, "base")
@@ -132,10 +175,14 @@ def test_postgresql_ddl_compilation_and_offline_alembic_sql(
         assert f"CREATE TABLE {table_name}" in sql_output
 
     assert "is_live_verified BOOLEAN DEFAULT false NOT NULL" in sql_output
+    assert "is_active BOOLEAN DEFAULT false NOT NULL" in sql_output
     assert "is_active BOOLEAN DEFAULT true NOT NULL" in sql_output
     assert "is_generic_3d_fallback BOOLEAN DEFAULT true NOT NULL" in sql_output
     assert "DEFAULT 0" not in sql_output
     assert "DEFAULT 1" not in sql_output
+
+    ml_models_ddl = str(CreateTable(Base.metadata.tables["ml_models"]).compile(dialect=pg_dialect))
+    assert "is_active BOOLEAN DEFAULT false NOT NULL" in ml_models_ddl
 
 
 def test_vehicle_nullability_and_provenance_cascade_delete(
@@ -240,6 +287,63 @@ def test_charging_station_defaults_and_user_unique_email(
                 full_name="Duplicate Driver",
             )
             session.add(user2)
+            with pytest.raises(IntegrityError):
+                session.commit()
+            session.rollback()
+    finally:
+        engine.dispose()
+
+
+def test_ml_model_defaults_and_unique_version(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """MLModel defaults is_active to False and enforces a unique version constraint."""
+    db_url = _sqlite_url(tmp_path / "test_ml_model.db")
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    command.upgrade(_make_alembic_config(), "head")
+
+    engine = create_engine_for_url(db_url)
+    try:
+        with Session(engine) as session:
+            model1 = MLModel(
+                version="ved-gbr-v1",
+                algorithm="GradientBoostingRegressor",
+                training_dataset_name="gsoh/VED",
+                training_dataset_license="Apache-2.0 (see repository LICENSE and IEEE T-ITS attribution)",
+                covered_categories=["car"],
+                real_validation_metrics={
+                    "mae_wh_per_km": 18.4,
+                    "rmse_wh_per_km": 24.9,
+                    "r2": 0.74,
+                    "sample_count": 1200,
+                },
+                limitations_disclosure=(
+                    "Trained exclusively on passenger cars/PHEVs in Ann Arbor, Michigan (VED); "
+                    "Indian 2W/3W, buses, trucks, vans, and pickups fall back to physics_model."
+                ),
+                artifact_path="ml_artifacts/ved-gbr-v1.joblib",
+            )
+            session.add(model1)
+            session.commit()
+            session.refresh(model1)
+
+            assert model1.is_active is False
+            assert model1.trained_at is not None
+            assert model1.created_at is not None
+            assert model1.covered_categories == ["car"]
+            assert model1.real_validation_metrics["sample_count"] == 1200
+
+            model_dup = MLModel(
+                version="ved-gbr-v1",
+                algorithm="RandomForestRegressor",
+                training_dataset_name="gsoh/VED",
+                training_dataset_license="Apache-2.0",
+                covered_categories=["car"],
+                real_validation_metrics={"mae_wh_per_km": 20.0},
+                limitations_disclosure="Duplicate version constraint test.",
+            )
+            session.add(model_dup)
             with pytest.raises(IntegrityError):
                 session.commit()
             session.rollback()

@@ -1,6 +1,6 @@
 # ROADMAP.md â€” VoltPath v1.0
 
-> **Current Phase**: Phase 1 Complete (Ready for Phase 2)
+> **Current Phase**: Phase 3 Complete (Ready for Phase 4)
 > **Milestone**: v1.0
 > **Source of Truth**: [SPEC.md](file:///d:/S4F-Project/.gsd/SPEC.md)
 
@@ -9,8 +9,8 @@
 ## Must-Haves (from SPEC)
 - [x] Reliable full-stack foundation (Next.js + TS + Tailwind, FastAPI, SQLAlchemy + Alembic, JWT auth, automated tests).
 - [x] Official logo preserved at `D:\S4F-Project\VoltPath_Neon_Emblem.png` and copied unchanged to `frontend/public/VoltPath_Neon_Emblem.png`.
-- [ ] Global EV Database (all 8 categories) with per-spec provenance (`verified`, `estimated`, `unknown`, `unavailable`) and zero invented values.
-- [ ] Strict separation of Physics-Based Energy Calculator vs. Real-Data ML Predictor (honest metrics, category gap disclosure).
+- [x] Global EV Database (all 8 categories) with per-spec provenance (`verified`, `estimated`, `unknown`, `unavailable`) and zero invented values.
+- [x] Strict separation of Physics-Based Energy Calculator vs. Real-Data ML Predictor (honest metrics, category gap disclosure).
 - [ ] Decoupled backend `RoutingService` (OSRM/ORS + caching) and India-wide Charging Station Finder (static vs. verified live separation).
 - [ ] Interactive 2D/3D India Map (MapLibre GL JS + OSM) & Three.js 3D Vehicle Navigation (Preview + Live GPS + labeled generic 3D fallback).
 - [ ] User Dashboard, independent SDG 17 Collaboration Hub, and Admin Dashboard.
@@ -37,7 +37,7 @@
 ---
 
 ### Phase 2: Global EV Database & Data Verification (Priority: High)
-**Status**: â¬œ Not Started
+**Status**: [x] Complete (Verified 17/17)
 **Objective**: Deliver verified global EV catalog across all 8 categories with strict provenance tracking.
 
 - **Milestone 2A â€” Curated Global EV Seed & Provenance** *(Deps: 1B)*
@@ -54,7 +54,7 @@
 ---
 
 ### Phase 3: Physics Calculator, Real-Data ML & Battery Estimator (Priority: Medium-High)
-**Status**: â¬œ Not Started
+**Status**: [x] Complete (Verified 23/23)
 **Objective**: Provide transparent physics energy/battery estimation and honest, real-data-only ML predictions.
 
 - **Milestone 3A â€” Physics-Based Energy & Battery/Range Estimator** *(Deps: 2B)*

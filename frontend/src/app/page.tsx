@@ -36,6 +36,8 @@ const CORE_PILLARS: ReadonlyArray<CorePillar> = [
       "Deterministic longitudinal vehicle dynamics separated from empirical ML models trained strictly on real-world open telemetry, with clear category-coverage disclosures.",
     badge: "Modules 2–3 • Honest Modeling",
     icon: Zap,
+    href: "/estimate",
+    ctaLabel: "Launch Energy & Range Estimator →",
   },
   {
     id: "navigate",

@@ -8,7 +8,7 @@ import { Menu, X } from "lucide-react";
 const NAV_LINKS = [
   { label: "Overview", href: "/#overview" },
   { label: "EV Explorer", href: "/vehicles" },
-  { label: "Energy Estimator", href: "/#energy-estimator" },
+  { label: "Energy Estimator", href: "/estimate" },
   { label: "Navigate", href: "/#navigate" },
   { label: "SDG 17 Hub", href: "/#sdg17-hub" },
 ] as const;
@@ -20,6 +20,9 @@ export default function Navbar() {
   const isLinkActive = (href: string): boolean => {
     if (href === "/vehicles") {
       return pathname === "/vehicles" || pathname.startsWith("/vehicles/");
+    }
+    if (href === "/estimate") {
+      return pathname === "/estimate" || pathname.startsWith("/estimate/");
     }
     return false;
   };
