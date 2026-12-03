@@ -1,0 +1,48 @@
+"""FastAPI application entrypoint for VoltPath."""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import Settings, get_settings
+
+
+def create_app(app_settings: Settings | None = None) -> FastAPI:
+    """Create and configure the VoltPath FastAPI application instance."""
+    resolved_settings = app_settings or get_settings()
+
+    application = FastAPI(
+        title=resolved_settings.APP_NAME,
+        version=resolved_settings.APP_VERSION,
+        description="VoltPath EV mobility intelligence and smart navigation API.",
+    )
+
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=resolved_settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    def _health_payload() -> dict[str, str]:
+        return {
+            "status": "ok",
+            "service": resolved_settings.APP_NAME,
+            "version": resolved_settings.APP_VERSION,
+            "environment": resolved_settings.ENVIRONMENT,
+        }
+
+    @application.get("/health", tags=["health"], summary="Service health check")
+    def health_check() -> dict[str, str]:
+        """Return service readiness and VoltPath metadata."""
+        return _health_payload()
+
+    @application.get("/api/v1/health", include_in_schema=False)
+    def health_check_v1() -> dict[str, str]:
+        """Versioned alias for service health check."""
+        return _health_payload()
+
+    return application
+
+
+app = create_app()
