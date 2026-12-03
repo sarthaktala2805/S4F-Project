@@ -1,8 +1,8 @@
-# STATE.md â€” VoltPath Project Memory
+# STATE.md - VoltPath Project Memory
 
 > **Last Updated**: 2026-12-03
-> **Current Phase**: Not started (Planning initialized)
-> **Current Milestone**: Ready for `/plan 1` (Milestone 1A)
+> **Current Phase**: Phase 1 — Foundation, Auth & Database
+> **Current Milestone**: Phase 1 planning complete — Ready for `/execute 1`
 
 ---
 
@@ -18,13 +18,13 @@
 ## Phase Progress
 | Phase | Status | Milestones |
 | :--- | :--- | :--- |
-| Phase 1: Foundation, Auth & Database | â¬œ Not Started | 1A, 1B |
-| Phase 2: Global EV Database & Data Verification | â¬œ Not Started | 2A, 2B |
-| Phase 3: Physics Calculator, Real-Data ML & Battery Estimator | â¬œ Not Started | 3A, 3B |
-| Phase 4: Decoupled Routing, India Chargers & 2D/3D Navigation | â¬œ Not Started | 4A, 4B, 4C |
-| Phase 5: Dashboards, SDG 17 Hub, Admin & Polish | â¬œ Not Started | 5A, 5B (independent after 1B), 5C |
+| Phase 1: Foundation, Auth & Database | [ ] Not Started | 1A, 1B |
+| Phase 2: Global EV Database & Data Verification | [ ] Not Started | 2A, 2B |
+| Phase 3: Physics Calculator, Real-Data ML & Battery Estimator | [ ] Not Started | 3A, 3B |
+| Phase 4: Decoupled Routing, India Chargers & 2D/3D Navigation | [ ] Not Started | 4A, 4B, 4C |
+| Phase 5: Dashboards, SDG 17 Hub, Admin & Polish | [ ] Not Started | 5A, 5B (independent after 1B), 5C |
 
 ---
 
 ## Active Blockers / Notes
-- None. Awaiting user approval of initial `.gsd/` commit, then `/plan 1`.
+- None. Phase 1 plans (`01-PLAN.md` through `04-PLAN.md`) are ready for `/execute 1`.
