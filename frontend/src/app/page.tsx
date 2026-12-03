@@ -46,6 +46,8 @@ const CORE_PILLARS: ReadonlyArray<CorePillar> = [
       "Decoupled OSRM/ORS routing, India charging station finder separating static records from verified live status, and interactive MapLibre + Three.js 3D navigation.",
     badge: "Modules 4–7 • 2D & 3D Map",
     icon: Compass,
+    href: "/navigate",
+    ctaLabel: "Launch 2D/3D Smart Navigation →",
   },
   {
     id: "sdg17-hub",

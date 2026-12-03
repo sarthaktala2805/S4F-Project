@@ -15,7 +15,7 @@ from sqlalchemy.schema import CreateTable
 import app.models  # noqa: F401 - ensure all ORM tables are registered
 from app.db.base import Base
 from app.db.session import create_engine_for_url
-from app.models import ChargingStation, MLModel, User, Vehicle, VehicleSpecProvenance
+from app.models import ChargingConnector, ChargingStation, MLModel, User, Vehicle, VehicleSpecProvenance
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 ALEMBIC_INI_PATH = BACKEND_DIR / "alembic.ini"
@@ -24,6 +24,7 @@ EXPECTED_TABLES = {
     "vehicles",
     "vehicle_spec_provenance",
     "charging_stations",
+    "charging_connectors",
     "ml_models",
 }
 
@@ -48,7 +49,7 @@ def test_alembic_upgrade_check_downgrade_and_reupgrade(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Alembic 0001 -> 0002 runs upgrade -> check -> downgrade -> upgrade head cleanly."""
+    """Alembic 0001 -> 0002 -> 0003 runs upgrade -> check -> downgrade -> upgrade head cleanly."""
     db_url = _sqlite_url(tmp_path / "test_mig.db")
     monkeypatch.setenv("DATABASE_URL", db_url)
     cfg = _make_alembic_config()
@@ -59,6 +60,16 @@ def test_alembic_upgrade_check_downgrade_and_reupgrade(
         tables_0001 = set(inspect(engine).get_table_names())
         assert {"users", "vehicles", "vehicle_spec_provenance", "charging_stations"}.issubset(tables_0001)
         assert "ml_models" not in tables_0001
+        assert "charging_connectors" not in tables_0001
+    finally:
+        engine.dispose()
+
+    command.upgrade(cfg, "0002")
+    engine = create_engine_for_url(db_url)
+    try:
+        tables_0002 = set(inspect(engine).get_table_names())
+        assert "ml_models" in tables_0002
+        assert "charging_connectors" not in tables_0002
     finally:
         engine.dispose()
 
@@ -101,6 +112,16 @@ def test_alembic_upgrade_check_downgrade_and_reupgrade(
             "last_live_check_at",
         } <= station_cols
 
+        connector_cols = {col["name"] for col in inspector.get_columns("charging_connectors")}
+        assert {
+            "id",
+            "station_id",
+            "connector_type",
+            "power_kw",
+            "count",
+            "provenance_status",
+        } <= connector_cols
+
         ml_model_cols = {col["name"] for col in inspector.get_columns("ml_models")}
         assert {
             "id",
@@ -121,6 +142,22 @@ def test_alembic_upgrade_check_downgrade_and_reupgrade(
 
     # Verify zero schema drift between ORM models and applied migration
     command.check(cfg)
+
+    # Downgrade 0003 -> 0002 and verify charging_connectors is removed while ml_models/stations remain
+    command.downgrade(cfg, "0002")
+    engine = create_engine_for_url(db_url)
+    try:
+        tables_after_0002_downgrade = set(inspect(engine).get_table_names())
+        assert "charging_connectors" not in tables_after_0002_downgrade
+        assert {
+            "users",
+            "vehicles",
+            "vehicle_spec_provenance",
+            "charging_stations",
+            "ml_models",
+        }.issubset(tables_after_0002_downgrade)
+    finally:
+        engine.dispose()
 
     # Downgrade 0002 -> 0001 and verify ml_models is removed while core tables remain
     command.downgrade(cfg, "0001")
@@ -183,6 +220,14 @@ def test_postgresql_ddl_compilation_and_offline_alembic_sql(
 
     ml_models_ddl = str(CreateTable(Base.metadata.tables["ml_models"]).compile(dialect=pg_dialect))
     assert "is_active BOOLEAN DEFAULT false NOT NULL" in ml_models_ddl
+
+    connectors_ddl = str(
+        CreateTable(Base.metadata.tables["charging_connectors"]).compile(dialect=pg_dialect)
+    )
+    assert "CREATE TABLE charging_connectors" in connectors_ddl
+    assert "REFERENCES charging_stations (id) ON DELETE CASCADE" in connectors_ddl
+    assert "DEFAULT 0" not in connectors_ddl
+    assert "DEFAULT 1" not in connectors_ddl
 
 
 def test_vehicle_nullability_and_provenance_cascade_delete(
@@ -347,5 +392,67 @@ def test_ml_model_defaults_and_unique_version(
             with pytest.raises(IntegrityError):
                 session.commit()
             session.rollback()
+    finally:
+        engine.dispose()
+
+
+def test_charging_connector_nullability_and_cascade_delete(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ChargingConnector allows null power/count and cascade-deletes when parent station is deleted."""
+    db_url = _sqlite_url(tmp_path / "test_station_connector_cascade.db")
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    command.upgrade(_make_alembic_config(), "head")
+
+    engine = create_engine_for_url(db_url)
+    try:
+        with Session(engine) as session:
+            station = ChargingStation(
+                name="Lonavala Expressway Charging Plaza",
+                operator="Tata Power EZ Charge",
+                city="Lonavala",
+                state="Maharashtra",
+                latitude=18.7557,
+                longitude=73.4091,
+                static_provenance_status="estimated",
+            )
+            station.connectors.extend(
+                [
+                    ChargingConnector(
+                        connector_type="CCS2",
+                        power_kw=60.0,
+                        count=2,
+                        provenance_status="verified",
+                    ),
+                    ChargingConnector(
+                        connector_type="Type 2",
+                        power_kw=None,
+                        count=None,
+                        provenance_status="unknown",
+                    ),
+                ]
+            )
+            session.add(station)
+            session.commit()
+            session.refresh(station)
+
+            station_id = station.id
+            assert len(station.connectors) == 2
+            type2_conn = next(c for c in station.connectors if c.connector_type == "Type 2")
+            assert type2_conn.power_kw is None
+            assert type2_conn.count is None
+            assert type2_conn.provenance_status == "unknown"
+
+        with Session(engine) as session:
+            stored_station = session.get(ChargingStation, station_id)
+            assert stored_station is not None
+            session.delete(stored_station)
+            session.commit()
+
+            remaining_connectors = session.scalar(
+                select(func.count()).select_from(ChargingConnector)
+            )
+            assert remaining_connectors == 0
     finally:
         engine.dispose()

@@ -4,7 +4,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.geocode import router as geocode_router
 from app.api.v1.predict import router as predict_router
+from app.api.v1.routes import router as routes_router
+from app.api.v1.stations import router as stations_router
 from app.api.v1.vehicles import router as vehicles_router
 from app.core.config import Settings, get_settings
 
@@ -61,6 +64,21 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         predict_router,
         prefix="/api/v1/predict",
         tags=["predict"],
+    )
+    application.include_router(
+        routes_router,
+        prefix="/api/v1/routes",
+        tags=["routes"],
+    )
+    application.include_router(
+        stations_router,
+        prefix="/api/v1/stations",
+        tags=["stations"],
+    )
+    application.include_router(
+        geocode_router,
+        prefix="/api/v1/geocode",
+        tags=["geocode"],
     )
 
     return application

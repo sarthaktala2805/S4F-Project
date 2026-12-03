@@ -15,6 +15,10 @@ describe("VoltPath branding and navigation", () => {
     const emblem = screen.getByRole("img", { name: /voltpath/i });
     expect(emblem).toHaveAttribute("src", "/VoltPath_Neon_Emblem.png");
     expect(screen.getByText("VoltPath")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Navigate" })).toHaveAttribute(
+      "href",
+      "/navigate"
+    );
     expect(document.body.textContent ?? "").not.toMatch(/VoltPath\s+AI/i);
   });
 
@@ -68,6 +72,9 @@ describe("VoltPath branding and navigation", () => {
         name: /india static charger discovery & 2d\/3d navigation/i,
       })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /launch 2d\/3d smart navigation/i })
+    ).toHaveAttribute("href", "/navigate");
     expect(
       screen.getByRole("heading", {
         level: 2,

@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { label: "Overview", href: "/#overview" },
   { label: "EV Explorer", href: "/vehicles" },
   { label: "Energy Estimator", href: "/estimate" },
-  { label: "Navigate", href: "/#navigate" },
+  { label: "Navigate", href: "/navigate" },
   { label: "SDG 17 Hub", href: "/#sdg17-hub" },
 ] as const;
 
@@ -23,6 +23,9 @@ export default function Navbar() {
     }
     if (href === "/estimate") {
       return pathname === "/estimate" || pathname.startsWith("/estimate/");
+    }
+    if (href === "/navigate") {
+      return pathname === "/navigate" || pathname.startsWith("/navigate/");
     }
     return false;
   };

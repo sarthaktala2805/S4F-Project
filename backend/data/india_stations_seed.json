@@ -1,0 +1,1302 @@
+{
+  "version": "1.0",
+  "verified_at": "2026-12-03T00:00:00Z",
+  "stations": [
+    {
+      "name": "Connaught Place Janpath EV Charging Plaza",
+      "operator": "EESL / NDMC",
+      "city": "New Delhi",
+      "state": "Delhi",
+      "country": "India",
+      "latitude": 28.6289,
+      "longitude": 77.2195,
+      "address": "Janpath Road, Connaught Place, New Delhi, Delhi 110001",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://evyatra.beeindia.gov.in/",
+      "source_type": "gov_portal",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Bharat DC-001",
+          "power_kw": 15.0,
+          "count": 1,
+          "provenance_status": "verified"
+        }
+      ]
+    },
+    {
+      "name": "DLF CyberHub Fast Charging Hub",
+      "operator": "Statiq",
+      "city": "Gurugram",
+      "state": "Haryana",
+      "country": "India",
+      "latitude": 28.4946,
+      "longitude": 77.0895,
+      "address": "DLF Cyber City, Phase 3, Sector 24, Gurugram, Haryana 122002",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.statiq.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 4,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Noida Sector 18 Mall EV Hub",
+      "operator": "Tata Power EZ Charge",
+      "city": "Noida",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "latitude": 28.5677,
+      "longitude": 77.321,
+      "address": "Sector 18 Market Complex, Noida, Uttar Pradesh 201301",
+      "access_type": "semi_public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 30.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": null,
+          "count": null,
+          "provenance_status": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "Bandra-Kurla Complex Jio-bp Pulse Hub",
+      "operator": "Jio-bp pulse",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "country": "India",
+      "latitude": 19.0653,
+      "longitude": 72.8689,
+      "address": "G Block, Bandra Kurla Complex, Mumbai, Maharashtra 400051",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.jiobppulse.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 4,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Vashi Palm Beach EV Station",
+      "operator": "Tata Power EZ Charge",
+      "city": "Navi Mumbai",
+      "state": "Maharashtra",
+      "country": "India",
+      "latitude": 19.0745,
+      "longitude": 72.9978,
+      "address": "Sector 17, Vashi, Navi Mumbai, Maharashtra 400703",
+      "access_type": "public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 30.0,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Bharat DC-001",
+          "power_kw": 15.0,
+          "count": 1,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Indiranagar 100 Feet Road EV & Ather Grid Hub",
+      "operator": "Ather Grid",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "country": "India",
+      "latitude": 12.9784,
+      "longitude": 77.6408,
+      "address": "100 Feet Road, HAL 2nd Stage, Indiranagar, Bengaluru, Karnataka 560038",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.atherenergy.com/grid",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Electronic City Phase 1 BESCOM Charging Hub",
+      "operator": "BESCOM / EESL",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "country": "India",
+      "latitude": 12.8452,
+      "longitude": 77.6602,
+      "address": "Hosur Road, Electronic City Phase 1, Bengaluru, Karnataka 560100",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://bescom.karnataka.gov.in/",
+      "source_type": "gov_portal",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Bharat AC-001",
+          "power_kw": 3.3,
+          "count": 3,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": null,
+          "count": null,
+          "provenance_status": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "Whitefield ITPL Main Road Fast Charger",
+      "operator": "Zeon Charging",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "country": "India",
+      "latitude": 12.9852,
+      "longitude": 77.7367,
+      "address": "ITPL Main Road, Whitefield, Bengaluru, Karnataka 560066",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://zeoncharging.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 1,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Guindy Industrial Estate Charging Plaza",
+      "operator": "Zeon Charging",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "latitude": 13.0067,
+      "longitude": 80.2206,
+      "address": "SIDCO Industrial Estate, Guindy, Chennai, Tamil Nadu 600032",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://zeoncharging.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "CHAdeMO",
+          "power_kw": 50.0,
+          "count": 1,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        }
+      ]
+    },
+    {
+      "name": "OMR Sholinganallur IT Corridor Station",
+      "operator": "Tata Power EZ Charge",
+      "city": "Chennai",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "latitude": 12.901,
+      "longitude": 80.2279,
+      "address": "Rajiv Gandhi Salai (OMR), Sholinganallur, Chennai, Tamil Nadu 600119",
+      "access_type": "public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 30.0,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "HITEC City Madhapur Fast Charging Hub",
+      "operator": "Jio-bp pulse",
+      "city": "Hyderabad",
+      "state": "Telangana",
+      "country": "India",
+      "latitude": 17.4435,
+      "longitude": 78.3772,
+      "address": "Cyber Towers Junction, HITEC City, Hyderabad, Telangana 500081",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.jiobppulse.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Banjara Hills Road No 12 EV Plaza",
+      "operator": "Tata Power EZ Charge",
+      "city": "Hyderabad",
+      "state": "Telangana",
+      "country": "India",
+      "latitude": 17.4156,
+      "longitude": 78.4347,
+      "address": "Road No. 12, Banjara Hills, Hyderabad, Telangana 500034",
+      "access_type": "semi_public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unavailable",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 25.0,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Bharat DC-001",
+          "power_kw": null,
+          "count": null,
+          "provenance_status": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "Hinjewadi Phase 1 IT Park Charging Hub",
+      "operator": "Tata Power EZ Charge",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "country": "India",
+      "latitude": 18.5913,
+      "longitude": 73.7389,
+      "address": "Rajiv Gandhi Infotech Park Phase 1, Hinjewadi, Pune, Maharashtra 411057",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Salt Lake Sector V EV Charging Station",
+      "operator": "Tata Power EZ Charge",
+      "city": "Kolkata",
+      "state": "West Bengal",
+      "country": "India",
+      "latitude": 22.5735,
+      "longitude": 88.4331,
+      "address": "Sector V, Bidhannagar, Salt Lake, Kolkata, West Bengal 700091",
+      "access_type": "public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://evyatra.beeindia.gov.in/",
+      "source_type": "gov_portal",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 30.0,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Bharat AC-001",
+          "power_kw": 3.3,
+          "count": 3,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "SG Highway Bodakdev ChargeZone Hub",
+      "operator": "ChargeZone",
+      "city": "Ahmedabad",
+      "state": "Gujarat",
+      "country": "India",
+      "latitude": 23.0469,
+      "longitude": 72.5177,
+      "address": "Sarkhej-Gandhinagar Highway, Bodakdev, Ahmedabad, Gujarat 380054",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.chargezone.co.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Khalapur Expressway Food Mall EV Stop",
+      "operator": "Tata Power EZ Charge",
+      "city": "Khalapur",
+      "state": "Maharashtra",
+      "country": "India",
+      "latitude": 18.8135,
+      "longitude": 73.2858,
+      "address": "Mumbai-Pune Expressway Food Plaza, Khalapur, Raigad, Maharashtra 410202",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "CHAdeMO",
+          "power_kw": 50.0,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        }
+      ]
+    },
+    {
+      "name": "Lonavala Expressway Plaza EV Station",
+      "operator": "ChargeZone",
+      "city": "Lonavala",
+      "state": "Maharashtra",
+      "country": "India",
+      "latitude": 18.7557,
+      "longitude": 73.4091,
+      "address": "Mumbai-Pune Expressway Transit Hub, Lonavala, Maharashtra 410401",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.chargezone.co.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Ramanagara NH-275 Highway Fast Stop",
+      "operator": "Zeon Charging",
+      "city": "Ramanagara",
+      "state": "Karnataka",
+      "country": "India",
+      "latitude": 12.7209,
+      "longitude": 77.2799,
+      "address": "Bengaluru-Mysuru Expressway Service Plaza, Ramanagara, Karnataka 562159",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://zeoncharging.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Mysuru Ring Road Highway Charging Hub",
+      "operator": "Zeon Charging",
+      "city": "Mysuru",
+      "state": "Karnataka",
+      "country": "India",
+      "latitude": 12.3118,
+      "longitude": 76.6529,
+      "address": "Outer Ring Road Junction, Mysuru, Karnataka 570016",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://zeoncharging.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Hosur NH-44 Border Charging Plaza",
+      "operator": "Zeon Charging",
+      "city": "Hosur",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "latitude": 12.7409,
+      "longitude": 77.8253,
+      "address": "NH-44 Bengaluru-Chennai Corridor, Hosur, Tamil Nadu 635109",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://zeoncharging.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 1,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Krishnagiri NH-48 Junction Fast Charger",
+      "operator": "Zeon Charging",
+      "city": "Krishnagiri",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "latitude": 12.5186,
+      "longitude": 78.2137,
+      "address": "NH-44 / NH-48 Interchange Plaza, Krishnagiri, Tamil Nadu 635001",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://zeoncharging.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 4,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Vellore Bypass NH-48 Transit Hub",
+      "operator": "Tata Power EZ Charge",
+      "city": "Vellore",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "latitude": 12.9165,
+      "longitude": 79.1325,
+      "address": "Chennai-Bengaluru Highway NH-48, Vellore, Tamil Nadu 632004",
+      "access_type": "public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": null,
+          "count": null,
+          "provenance_status": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "Sriperumbudur NH-48 Highway Plaza",
+      "operator": "Zeon Charging",
+      "city": "Sriperumbudur",
+      "state": "Tamil Nadu",
+      "country": "India",
+      "latitude": 12.9675,
+      "longitude": 79.9419,
+      "address": "NH-48 Corridor Service Hub, Sriperumbudur, Tamil Nadu 602105",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://zeoncharging.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Bharat DC-001",
+          "power_kw": 15.0,
+          "count": 1,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Neemrana NH-48 Highway Waystop",
+      "operator": "Statiq",
+      "city": "Neemrana",
+      "state": "Rajasthan",
+      "country": "India",
+      "latitude": 27.9888,
+      "longitude": 76.3834,
+      "address": "Delhi-Jaipur Highway NH-48, Neemrana, Alwar, Rajasthan 301705",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.statiq.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Jaipur Vaishali Nagar NH-48 Hub",
+      "operator": "Tata Power EZ Charge",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "country": "India",
+      "latitude": 26.9124,
+      "longitude": 75.7873,
+      "address": "Ajmer Road / NH-48 Approach, Jaipur, Rajasthan 302021",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 1,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Kishangarh Bypass NH-48 ChargeZone Hub",
+      "operator": "ChargeZone",
+      "city": "Kishangarh",
+      "state": "Rajasthan",
+      "country": "India",
+      "latitude": 26.5742,
+      "longitude": 74.8559,
+      "address": "Jaipur-Udaipur NH-48 Bypass, Kishangarh, Ajmer, Rajasthan 305801",
+      "access_type": "public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://www.chargezone.co.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Bharat DC-001",
+          "power_kw": 15.0,
+          "count": 1,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Udaipur NH-48 Transit Charging Hub",
+      "operator": "Statiq",
+      "city": "Udaipur",
+      "state": "Rajasthan",
+      "country": "India",
+      "latitude": 24.5854,
+      "longitude": 73.7125,
+      "address": "NH-48 Pratap Nagar Corridor, Udaipur, Rajasthan 313001",
+      "access_type": "public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://www.statiq.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 1,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Jewar Yamuna Expressway EV Plaza",
+      "operator": "Tata Power EZ Charge",
+      "city": "Jewar",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "latitude": 28.1286,
+      "longitude": 77.5567,
+      "address": "Yamuna Expressway Wayside Amenity, Jewar, Gautam Buddha Nagar, Uttar Pradesh 203135",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        }
+      ]
+    },
+    {
+      "name": "Agra Yamuna Expressway EV Hub",
+      "operator": "Statiq",
+      "city": "Agra",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "latitude": 27.1767,
+      "longitude": 78.0081,
+      "address": "Fatehabad Road / Inner Ring Expressway Approach, Agra, Uttar Pradesh 282001",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.statiq.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Kanpur Highway Bypass Charging Hub",
+      "operator": "Jio-bp pulse",
+      "city": "Kanpur",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "latitude": 26.4499,
+      "longitude": 80.3319,
+      "address": "Agra-Lucknow / Kanpur NH-19 Corridor Plaza, Kanpur, Uttar Pradesh 208001",
+      "access_type": "public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://www.jiobppulse.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unavailable",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 30.0,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Bharat AC-001",
+          "power_kw": null,
+          "count": null,
+          "provenance_status": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "Gomti Nagar Lucknow EV Station",
+      "operator": "Tata Power EZ Charge",
+      "city": "Lucknow",
+      "state": "Uttar Pradesh",
+      "country": "India",
+      "latitude": 26.8467,
+      "longitude": 80.9462,
+      "address": "Vibhuti Khand, Gomti Nagar, Lucknow, Uttar Pradesh 226010",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Anantapur NH-44 Highway Fast Hub",
+      "operator": "Zeon Charging",
+      "city": "Anantapur",
+      "state": "Andhra Pradesh",
+      "country": "India",
+      "latitude": 14.6819,
+      "longitude": 77.6006,
+      "address": "NH-44 Bengaluru-Hyderabad Highway Plaza, Anantapur, Andhra Pradesh 515001",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://zeoncharging.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        }
+      ]
+    },
+    {
+      "name": "Kurnool NH-44 Transit Charging Plaza",
+      "operator": "Jio-bp pulse",
+      "city": "Kurnool",
+      "state": "Andhra Pradesh",
+      "country": "India",
+      "latitude": 15.8281,
+      "longitude": 78.0373,
+      "address": "NH-44 Transit Hub, Kurnool, Andhra Pradesh 518001",
+      "access_type": "public",
+      "static_provenance_status": "estimated",
+      "source_url": "https://www.jiobppulse.com/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 7.4,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Vadodara NH-48 Express Charging Hub",
+      "operator": "ChargeZone",
+      "city": "Vadodara",
+      "state": "Gujarat",
+      "country": "India",
+      "latitude": 22.3072,
+      "longitude": 73.1812,
+      "address": "NH-48 Golden Chowkdi Corridor, Vadodara, Gujarat 390022",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.chargezone.co.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "LECCS",
+          "power_kw": 1.5,
+          "count": 1,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Surat Kamrej NH-48 Highway Hub",
+      "operator": "ChargeZone",
+      "city": "Surat",
+      "state": "Gujarat",
+      "country": "India",
+      "latitude": 21.2584,
+      "longitude": 72.9562,
+      "address": "Kamrej NH-48 Service Plaza, Surat, Gujarat 394185",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.chargezone.co.in/",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 60.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "15A-AC-Socket",
+          "power_kw": 3.3,
+          "count": 2,
+          "provenance_status": "estimated"
+        }
+      ]
+    },
+    {
+      "name": "Vapi NH-48 Highway Charging Plaza",
+      "operator": "Tata Power EZ Charge",
+      "city": "Vapi",
+      "state": "Gujarat",
+      "country": "India",
+      "latitude": 20.3893,
+      "longitude": 72.9106,
+      "address": "NH-48 GIDC Corridor, Vapi, Valsad, Gujarat 396195",
+      "access_type": "public",
+      "static_provenance_status": "verified",
+      "source_url": "https://www.tatapower.com/ezcharge",
+      "source_type": "operator_directory",
+      "last_verified_at": "2026-12-03T00:00:00Z",
+      "availability_status": "unknown",
+      "is_live_verified": false,
+      "last_live_check_at": null,
+      "connectors": [
+        {
+          "connector_type": "CCS2",
+          "power_kw": 50.0,
+          "count": 2,
+          "provenance_status": "verified"
+        },
+        {
+          "connector_type": "CHAdeMO",
+          "power_kw": 50.0,
+          "count": 1,
+          "provenance_status": "estimated"
+        },
+        {
+          "connector_type": "Type 2",
+          "power_kw": 22.0,
+          "count": 1,
+          "provenance_status": "verified"
+        }
+      ]
+    }
+  ]
+}

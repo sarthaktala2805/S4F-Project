@@ -3,8 +3,8 @@
 from datetime import datetime
 
 import sqlalchemy as sa
-from sqlalchemy import Boolean, DateTime, Enum, Float, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, Enum, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
@@ -83,4 +83,38 @@ class ChargingStation(Base):
         DateTime(timezone=True),
         nullable=False,
         server_default=sa.func.now(),
+    )
+
+    connectors: Mapped[list["ChargingConnector"]] = relationship(
+        "ChargingConnector",
+        back_populates="station",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class ChargingConnector(Base):
+    """Charging connector bay/outlet specification attached to a ChargingStation."""
+
+    __tablename__ = "charging_connectors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    station_id: Mapped[int] = mapped_column(
+        ForeignKey("charging_stations.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    connector_type: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    power_kw: Mapped[float | None] = mapped_column(Float, nullable=True)
+    count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    provenance_status: Mapped[str] = mapped_column(
+        Enum(*STATION_PROVENANCE_STATUSES, name="connector_provenance_status", native_enum=False),
+        nullable=False,
+        default="unknown",
+        server_default="unknown",
+    )
+
+    station: Mapped["ChargingStation"] = relationship(
+        "ChargingStation",
+        back_populates="connectors",
     )

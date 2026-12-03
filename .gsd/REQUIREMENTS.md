@@ -20,18 +20,18 @@
 | **REQ-08** | Accept trip inputs (EV, distance, speed, ambient temp, road condition, elevation gain/loss, load, AC/HVAC) and output `kWh`, `Wh/km`, method used, limitations notice, and factor breakdown. | Module 2: Energy Predictor | Milestone 3A / 3B | Complete |
 | **REQ-09** | Compute battery `%` consumed, remaining SoC `%`, remaining range `km`, and low-battery warnings from starting SoC and usable battery capacity. | Module 3: Battery & Range | Milestone 3A | Complete |
 | **REQ-10** | Support single-leg and round-trip battery/range calculations. | Module 3: Battery & Range | Milestone 3A | Complete |
-| **REQ-11** | Implement a decoupled backend `RoutingService` with pluggable providers (`OSRMProvider`, `OpenRouteServiceProvider`), separate from MapLibre/Three.js. | Module 4: Smart Routing | Milestone 4A | Pending |
-| **REQ-12** | Compare up to 4 route strategies: Shortest, Fastest, Energy-Efficient, and Balanced. | Module 4: Smart Routing | Milestone 4A | Pending |
-| **REQ-13** | Return normalized GeoJSON geometry, distance, duration, elevation profile (when available), estimated `kWh`, and remaining SoC. | Module 4: Smart Routing | Milestone 4A | Pending |
-| **REQ-14** | Strictly separate **Static Station Information** from **Verified Real-Time Availability** (`is_live_verified`); never display simulated occupancy as live. | Module 5: Charging Finder | Milestone 4B | Pending |
-| **REQ-15** | Seed India-wide static charging station dataset (metros + highway corridors) with optional OpenChargeMap enrichment (CC BY 4.0 attribution). | Module 5: Charging Finder | Milestone 4B | Pending |
-| **REQ-16** | Filter stations by proximity, along-route corridor, and EV connector compatibility; recommend charging stops when projected SoC drops below safety buffer. | Module 5: Charging Finder | Milestone 4B | Pending |
-| **REQ-17** | Render interactive India map via **MapLibre GL JS** + **OpenStreetMap** sources with mandatory attribution (`Â© OpenStreetMap contributors`) and API policy compliance. | Module 6: India Map | Milestone 4C | Pending |
-| **REQ-18** | Support toggling between **2D** and **3D** (pitched terrain, 3D buildings, highways, roads, POIs). | Module 6: India Map | Milestone 4C | Pending |
-| **REQ-19** | Provide India location search (geocoding) with backend caching and rate-limit compliance. | Module 6: India Map | Milestone 4C | Pending |
-| **REQ-20** | Render **Three.js** custom WebGL 3D vehicle layer using CC0/CC-BY `.glb` assets; fall back to a clearly labeled generic category 3D model when exact model is unavailable. | Module 7: 3D Navigation | Milestone 4C | Pending |
-| **REQ-21** | Support **Route Preview Mode** with play/pause/speed controls and live distance/SoC telemetry. | Module 7: 3D Navigation | Milestone 4C | Pending |
-| **REQ-22** | Support **Live GPS Navigation Mode** via browser Geolocation API (`watchPosition`), updating 3D vehicle locally without polling public routing APIs per tick. | Module 7: 3D Navigation | Milestone 4C | Pending |
+| **REQ-11** | Implement a decoupled backend `RoutingService` with pluggable providers (`OSRMProvider`, `OpenRouteServiceProvider`), separate from MapLibre/Three.js. | Module 4: Smart Routing | Milestone 4A | Complete |
+| **REQ-12** | Compare up to 4 route strategies: Shortest, Fastest, Energy-Efficient, and Balanced. | Module 4: Smart Routing | Milestone 4A | Complete |
+| **REQ-13** | Return normalized GeoJSON geometry, distance, duration, elevation profile (when available), estimated `kWh`, and remaining SoC. | Module 4: Smart Routing | Milestone 4A | Complete |
+| **REQ-14** | Strictly separate **Static Station Information** from **Verified Real-Time Availability** (`is_live_verified`); never display simulated occupancy as live. | Module 5: Charging Finder | Milestone 4B | Complete |
+| **REQ-15** | Seed India-wide static charging station dataset (metros + highway corridors) with optional OpenChargeMap enrichment (CC BY 4.0 attribution). | Module 5: Charging Finder | Milestone 4B | Complete |
+| **REQ-16** | Filter stations by proximity, along-route corridor, and EV connector compatibility; recommend charging stops when projected SoC drops below safety buffer. | Module 5: Charging Finder | Milestone 4B | Complete |
+| **REQ-17** | Render interactive India map via **MapLibre GL JS** + **OpenStreetMap** sources with mandatory attribution (`Â© OpenStreetMap contributors`) and API policy compliance. | Module 6: India Map | Milestone 4C | Complete |
+| **REQ-18** | Support toggling between **2D** and **3D** (pitched terrain, 3D buildings, highways, roads, POIs). | Module 6: India Map | Milestone 4C | Complete |
+| **REQ-19** | Provide India location search (geocoding) with backend caching and rate-limit compliance. | Module 6: India Map | Milestone 4C | Complete |
+| **REQ-20** | Render **Three.js** custom WebGL 3D vehicle layer using CC0/CC-BY `.glb` assets; fall back to a clearly labeled generic category 3D model when exact model is unavailable. | Module 7: 3D Navigation | Milestone 4C | Complete |
+| **REQ-21** | Support **Route Preview Mode** with play/pause/speed controls and live distance/SoC telemetry. | Module 7: 3D Navigation | Milestone 4C | Complete |
+| **REQ-22** | Support **Live GPS Navigation Mode** via browser Geolocation API (`watchPosition`), updating 3D vehicle locally without polling public routing APIs per tick. | Module 7: 3D Navigation | Milestone 4C | Complete |
 | **REQ-23** | Implement JWT authentication and role-based access (`user`, `partner`, `admin`). | Foundation / Module 8 | Milestone 1B | Complete |
 | **REQ-24** | Provide User Dashboard for garage EVs, saved routes, logged journeys, and energy analytics. | Module 8: User Dashboard | Milestone 5A | Pending |
 | **REQ-25** | Provide SDG 17 Collaboration Hub directory connecting manufacturers, charging providers, universities, researchers, and renewable energy orgs. | Module 9: SDG 17 Hub | Milestone 5B | Pending |

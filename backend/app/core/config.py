@@ -27,6 +27,20 @@ class Settings(BaseSettings):
         "http://localhost:3000,http://127.0.0.1:3000"
     )
 
+    # External mobility, routing, geocoding, and OpenChargeMap API policies
+    OSRM_BASE_URL: str = "https://router.project-osrm.org"
+    ORS_BASE_URL: str = "https://api.openrouteservice.org"
+    ORS_API_KEY: str | None = None
+    NOMINATIM_BASE_URL: str = "https://nominatim.openstreetmap.org"
+    OCM_BASE_URL: str = "https://api.openchargemap.io/v3"
+    OCM_API_KEY: str | None = None
+    HTTP_USER_AGENT: str = "VoltPath/0.1.0 (+https://voltpath.local; contact@voltpath.local)"
+    HTTP_TIMEOUT_SECONDS: float = 15.0
+    ROUTE_CACHE_TTL_SECONDS: int = 3600
+    ROUTE_CACHE_MAX_ENTRIES: int = 256
+    GEOCODE_CACHE_TTL_SECONDS: int = 86400
+    GEOCODE_MIN_INTERVAL_SECONDS: float = 1.05
+
     @property
     def cors_origin_list(self) -> list[str]:
         """Return configured CORS origins as a normalized list of strings."""
