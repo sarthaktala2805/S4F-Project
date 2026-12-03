@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   BatteryCharging,
   Compass,
@@ -7,7 +8,17 @@ import {
   Zap,
 } from "lucide-react";
 
-const CORE_PILLARS = [
+interface CorePillar {
+  id: string;
+  title: string;
+  description: string;
+  badge: string;
+  icon: typeof Database;
+  href?: string;
+  ctaLabel?: string;
+}
+
+const CORE_PILLARS: ReadonlyArray<CorePillar> = [
   {
     id: "ev-explorer",
     title: "Global EV Provenance Across 8 Categories",
@@ -15,6 +26,8 @@ const CORE_PILLARS = [
       "Verified specifications across cars, 2-wheelers, 3-wheelers, buses, trucks, vans, pickups, and commercial EVs with source citations and explicit unknown/unavailable handling.",
     badge: "Module 1 • Zero Invented Values",
     icon: Database,
+    href: "/vehicles",
+    ctaLabel: "Explore Global EV Database →",
   },
   {
     id: "energy-estimator",
@@ -40,7 +53,7 @@ const CORE_PILLARS = [
     badge: "Module 9 • Open Partnerships",
     icon: Globe2,
   },
-] as const;
+];
 
 export default function HomePage() {
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -124,6 +137,17 @@ export default function HomePage() {
                 <h2 className="text-xl font-bold text-slate-50">{pillar.title}</h2>
                 <p className="text-sm leading-relaxed text-slate-300">{pillar.description}</p>
               </div>
+
+              {pillar.href && pillar.ctaLabel ? (
+                <div className="mt-6 border-t border-slate-800/80 pt-4">
+                  <Link
+                    href={pillar.href}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+                  >
+                    <span>{pillar.ctaLabel}</span>
+                  </Link>
+                </div>
+              ) : null}
             </article>
           );
         })}
