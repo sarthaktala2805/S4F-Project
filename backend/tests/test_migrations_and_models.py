@@ -1,0 +1,247 @@
+"""Integration tests for Alembic lifecycle, PostgreSQL DDL, and core ORM models."""
+
+import io
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+import pytest
+from sqlalchemy import func, inspect, select
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from sqlalchemy.schema import CreateTable
+
+import app.models  # noqa: F401 - ensure all ORM tables are registered
+from app.db.base import Base
+from app.db.session import create_engine_for_url
+from app.models import ChargingStation, User, Vehicle, VehicleSpecProvenance
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+ALEMBIC_INI_PATH = BACKEND_DIR / "alembic.ini"
+EXPECTED_TABLES = {"users", "vehicles", "vehicle_spec_provenance", "charging_stations"}
+
+
+def _make_alembic_config(output_buffer: io.StringIO | None = None) -> Config:
+    """Build an Alembic Config anchored to backend/alembic.ini."""
+    if output_buffer is not None:
+        return Config(
+            str(ALEMBIC_INI_PATH),
+            output_buffer=output_buffer,
+            stdout=output_buffer,
+        )
+    return Config(str(ALEMBIC_INI_PATH))
+
+
+def _sqlite_url(db_path: Path) -> str:
+    """Return a cross-platform SQLite SQLAlchemy URL for a Path."""
+    return f"sqlite:///{db_path.as_posix()}"
+
+
+def test_alembic_upgrade_check_downgrade_and_reupgrade(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Alembic 0001 runs upgrade -> check -> downgrade base -> upgrade head cleanly."""
+    db_url = _sqlite_url(tmp_path / "test_mig.db")
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    cfg = _make_alembic_config()
+
+    command.upgrade(cfg, "head")
+
+    engine = create_engine_for_url(db_url)
+    try:
+        inspector = inspect(engine)
+        tables = set(inspector.get_table_names())
+        assert EXPECTED_TABLES.issubset(tables)
+
+        user_cols = {col["name"] for col in inspector.get_columns("users")}
+        assert {"id", "email", "password_hash", "full_name", "role", "is_active", "created_at"} <= user_cols
+
+        vehicle_cols = {col["name"] for col in inspector.get_columns("vehicles")}
+        assert {
+            "id",
+            "make",
+            "model",
+            "category",
+            "battery_capacity_kwh",
+            "usable_battery_kwh",
+            "drag_coefficient",
+            "model_3d_category",
+            "is_generic_3d_fallback",
+        } <= vehicle_cols
+
+        prov_cols = {col["name"] for col in inspector.get_columns("vehicle_spec_provenance")}
+        assert {"id", "vehicle_id", "field_name", "provenance_status", "source_url", "source_type"} <= prov_cols
+
+        station_cols = {col["name"] for col in inspector.get_columns("charging_stations")}
+        assert {
+            "id",
+            "name",
+            "latitude",
+            "longitude",
+            "static_provenance_status",
+            "availability_status",
+            "is_live_verified",
+            "last_live_check_at",
+        } <= station_cols
+    finally:
+        engine.dispose()
+
+    # Verify zero schema drift between ORM models and applied migration
+    command.check(cfg)
+
+    # Downgrade to base and confirm all domain tables are removed
+    command.downgrade(cfg, "base")
+    engine = create_engine_for_url(db_url)
+    try:
+        remaining = set(inspect(engine).get_table_names()) - {"alembic_version"}
+        assert remaining == set()
+    finally:
+        engine.dispose()
+
+    # Re-upgrade back to head cleanly
+    command.upgrade(cfg, "head")
+    engine = create_engine_for_url(db_url)
+    try:
+        assert EXPECTED_TABLES.issubset(set(inspect(engine).get_table_names()))
+    finally:
+        engine.dispose()
+
+
+def test_postgresql_ddl_compilation_and_offline_alembic_sql(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """All models and Alembic 0001 emit valid PostgreSQL DDL with boolean defaults."""
+    pg_dialect = postgresql.dialect()
+    for table in Base.metadata.tables.values():
+        ddl = str(CreateTable(table).compile(dialect=pg_dialect))
+        assert f"CREATE TABLE {table.name}" in ddl
+
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql+psycopg://postgres:postgres@localhost:5432/voltpath",
+    )
+    sql_buffer = io.StringIO()
+    cfg = _make_alembic_config(output_buffer=sql_buffer)
+
+    command.upgrade(cfg, "head", sql=True)
+    sql_output = sql_buffer.getvalue()
+
+    for table_name in EXPECTED_TABLES:
+        assert f"CREATE TABLE {table_name}" in sql_output
+
+    assert "is_live_verified BOOLEAN DEFAULT false NOT NULL" in sql_output
+    assert "is_active BOOLEAN DEFAULT true NOT NULL" in sql_output
+    assert "is_generic_3d_fallback BOOLEAN DEFAULT true NOT NULL" in sql_output
+    assert "DEFAULT 0" not in sql_output
+    assert "DEFAULT 1" not in sql_output
+
+
+def test_vehicle_nullability_and_provenance_cascade_delete(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Missing EV specs remain NULL and deleting a Vehicle cascade-deletes provenance rows."""
+    db_url = _sqlite_url(tmp_path / "test_vehicle_cascade.db")
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    command.upgrade(_make_alembic_config(), "head")
+
+    engine = create_engine_for_url(db_url)
+    try:
+        with Session(engine) as session:
+            vehicle = Vehicle(
+                make="Ather",
+                model="450X",
+                category="two_wheeler",
+                model_3d_category="two_wheeler",
+                drag_coefficient=None,
+                battery_capacity_kwh=None,
+            )
+            provenance = VehicleSpecProvenance(
+                field_name="claimed_range_km",
+                provenance_status="verified",
+                source_type="oem_spec",
+                source_url="https://example.com/ather-450x",
+            )
+            vehicle.provenance_records.append(provenance)
+            session.add(vehicle)
+            session.commit()
+            session.refresh(vehicle)
+
+            vehicle_id = vehicle.id
+            assert vehicle.is_generic_3d_fallback is True
+            assert vehicle.drag_coefficient is None
+            assert vehicle.battery_capacity_kwh is None
+            assert vehicle.usable_battery_kwh is None
+            assert vehicle.frontal_area_m2 is None
+            assert vehicle.curb_weight_kg is None
+            assert vehicle.supported_connectors is None
+
+        # Delete from a fresh session so SQL ON DELETE CASCADE + ORM work cleanly
+        with Session(engine) as session:
+            stored_vehicle = session.get(Vehicle, vehicle_id)
+            assert stored_vehicle is not None
+            session.delete(stored_vehicle)
+            session.commit()
+
+            remaining_provenance = session.scalar(
+                select(func.count()).select_from(VehicleSpecProvenance)
+            )
+            assert remaining_provenance == 0
+    finally:
+        engine.dispose()
+
+
+def test_charging_station_defaults_and_user_unique_email(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ChargingStation defaults live status to unverified/unknown and User enforces unique email."""
+    db_url = _sqlite_url(tmp_path / "test_station_user.db")
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    command.upgrade(_make_alembic_config(), "head")
+
+    engine = create_engine_for_url(db_url)
+    try:
+        with Session(engine) as session:
+            station = ChargingStation(
+                name="Bengaluru Indiranagar Fast Hub",
+                city="Bengaluru",
+                state="Karnataka",
+                latitude=12.9784,
+                longitude=77.6408,
+            )
+            session.add(station)
+            session.commit()
+            session.refresh(station)
+
+            assert station.is_live_verified is False
+            assert station.availability_status == "unknown"
+            assert station.static_provenance_status == "unknown"
+            assert station.country == "India"
+            assert station.last_live_check_at is None
+
+            user1 = User(
+                email="driver@voltpath.in",
+                password_hash="hashed-secret",
+                full_name="VoltPath Driver",
+            )
+            session.add(user1)
+            session.commit()
+            session.refresh(user1)
+
+            assert user1.role == "user"
+            assert user1.is_active is True
+
+            user2 = User(
+                email="driver@voltpath.in",
+                password_hash="other-hash",
+                full_name="Duplicate Driver",
+            )
+            session.add(user2)
+            with pytest.raises(IntegrityError):
+                session.commit()
+            session.rollback()
+    finally:
+        engine.dispose()
