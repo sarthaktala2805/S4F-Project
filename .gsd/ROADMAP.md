@@ -1,14 +1,14 @@
 # ROADMAP.md â€” VoltPath v1.0
 
-> **Current Phase**: Not started
+> **Current Phase**: Phase 1 Complete (Ready for Phase 2)
 > **Milestone**: v1.0
 > **Source of Truth**: [SPEC.md](file:///d:/S4F-Project/.gsd/SPEC.md)
 
 ---
 
 ## Must-Haves (from SPEC)
-- [ ] Reliable full-stack foundation (Next.js + TS + Tailwind, FastAPI, SQLAlchemy + Alembic, JWT auth, automated tests).
-- [ ] Official logo preserved at `D:\S4F-Project\VoltPath_Neon_Emblem.png` and copied unchanged to `frontend/public/VoltPath_Neon_Emblem.png`.
+- [x] Reliable full-stack foundation (Next.js + TS + Tailwind, FastAPI, SQLAlchemy + Alembic, JWT auth, automated tests).
+- [x] Official logo preserved at `D:\S4F-Project\VoltPath_Neon_Emblem.png` and copied unchanged to `frontend/public/VoltPath_Neon_Emblem.png`.
 - [ ] Global EV Database (all 8 categories) with per-spec provenance (`verified`, `estimated`, `unknown`, `unavailable`) and zero invented values.
 - [ ] Strict separation of Physics-Based Energy Calculator vs. Real-Data ML Predictor (honest metrics, category gap disclosure).
 - [ ] Decoupled backend `RoutingService` (OSRM/ORS + caching) and India-wide Charging Station Finder (static vs. verified live separation).
@@ -20,7 +20,7 @@
 ## Phases & Milestones (12 Beginner-Friendly Milestones)
 
 ### Phase 1: Foundation, Auth & Database (Priority: Critical)
-**Status**: â¬œ Not Started
+**Status**: [x] Complete (Verified 17/17)
 **Objective**: Establish modular monorepo, VoltPath branding, database migrations, and role-based authentication before feature work.
 
 - **Milestone 1A â€” Project & Branding Setup** *(Deps: None)*
