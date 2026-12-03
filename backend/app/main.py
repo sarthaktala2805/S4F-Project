@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.vehicles import router as vehicles_router
 from app.core.config import Settings, get_settings
 
 
@@ -49,6 +50,11 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         prefix="/api/v1/auth",
         tags=["auth-v1"],
         include_in_schema=False,
+    )
+    application.include_router(
+        vehicles_router,
+        prefix="/api/v1/vehicles",
+        tags=["vehicles"],
     )
 
     return application
