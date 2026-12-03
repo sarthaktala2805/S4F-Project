@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.auth import router as auth_router
 from app.core.config import Settings, get_settings
 
 
@@ -41,6 +42,14 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
     def health_check_v1() -> dict[str, str]:
         """Versioned alias for service health check."""
         return _health_payload()
+
+    application.include_router(auth_router, prefix="/auth", tags=["auth"])
+    application.include_router(
+        auth_router,
+        prefix="/api/v1/auth",
+        tags=["auth-v1"],
+        include_in_schema=False,
+    )
 
     return application
 
