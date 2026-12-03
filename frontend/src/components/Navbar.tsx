@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 
 const NAV_LINKS = [
   { label: "Overview", href: "/#overview" },
-  { label: "EV Explorer", href: "/#ev-explorer" },
+  { label: "EV Explorer", href: "/vehicles" },
   { label: "Energy Estimator", href: "/#energy-estimator" },
   { label: "Navigate", href: "/#navigate" },
   { label: "SDG 17 Hub", href: "/#sdg17-hub" },
@@ -14,6 +15,14 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const pathname = usePathname() ?? "";
+
+  const isLinkActive = (href: string): boolean => {
+    if (href === "/vehicles") {
+      return pathname === "/vehicles" || pathname.startsWith("/vehicles/");
+    }
+    return false;
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-[#050816]/90 backdrop-blur-md">
@@ -40,15 +49,23 @@ export default function Navbar() {
         </Link>
 
         <div className="hidden items-center gap-6 md:flex">
-          {NAV_LINKS.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="text-sm font-medium text-slate-300 transition-colors hover:text-cyan-300"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((item) => {
+            const active = isLinkActive(item.href);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`text-sm font-medium transition-colors ${
+                  active
+                    ? "text-cyan-300"
+                    : "text-slate-300 hover:text-cyan-300"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </div>
 
         <button
@@ -70,16 +87,24 @@ export default function Navbar() {
           className="border-t border-slate-800/80 bg-[#070c21] px-4 py-3 md:hidden"
         >
           <div className="flex flex-col gap-2">
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-md px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-800/70 hover:text-cyan-300"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {NAV_LINKS.map((item) => {
+              const active = isLinkActive(item.href);
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-cyan-500/15 text-cyan-300"
+                      : "text-slate-200 hover:bg-slate-800/70 hover:text-cyan-300"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </div>
         </div>
       )}
