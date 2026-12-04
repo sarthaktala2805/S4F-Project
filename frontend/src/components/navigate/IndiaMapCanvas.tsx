@@ -654,6 +654,18 @@ export default function IndiaMapCanvas({
 
         mapRef.current = map;
 
+        let resizeObserver: ResizeObserver | null = null;
+        if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+          resizeObserver = new ResizeObserver(() => {
+            if (!cancelled && mapRef.current === map && typeof map.resize === "function") {
+              map.resize();
+            }
+          });
+          resizeObserver.observe(containerRef.current);
+        }
+        (map as unknown as { __voltpathResizeObserver?: ResizeObserver }).__voltpathResizeObserver =
+          resizeObserver ?? undefined;
+
         map.addControl(
           new maplibregl.NavigationControl({ visualizePitch: true }),
           "top-right"
@@ -769,6 +781,9 @@ export default function IndiaMapCanvas({
           }
 
           mapLoadedRef.current = true;
+          if (typeof map.resize === "function") {
+            map.resize();
+          }
           ensureCustomMapLayers(map);
           setCameraPitch(
             typeof map.getPitch === "function"
@@ -805,6 +820,10 @@ export default function IndiaMapCanvas({
     return () => {
       cancelled = true;
       mapLoadedRef.current = false;
+      const activeMap = mapRef.current as
+        | (MapLibreMap & { __voltpathResizeObserver?: ResizeObserver })
+        | null;
+      activeMap?.__voltpathResizeObserver?.disconnect();
       for (const popup of popupsRef.current) {
         popup.remove();
       }
@@ -1323,7 +1342,7 @@ export default function IndiaMapCanvas({
       data-view-mode={viewMode}
       className="w-full overflow-hidden rounded-2xl border border-slate-800/90 bg-[#050816]"
     >
-      <div className="relative h-[62vh] min-h-[460px] w-full sm:h-[620px]">
+      <div className="relative h-[64dvh] min-h-[420px] w-full sm:h-[620px]">
         <div
           ref={containerRef}
           data-testid="maplibre-container"

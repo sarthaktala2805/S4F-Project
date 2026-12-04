@@ -206,9 +206,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-5 text-xs text-slate-400">
-        <span>VoltPath • Open &amp; Verifiable EV Mobility Intelligence</span>
+      <footer
+        data-testid="homepage-footer"
+        className="mt-10 flex flex-wrap items-center justify-center gap-2 border-t border-slate-800/80 pt-5 text-center"
+      >
+        <span className="text-[11px] font-medium tracking-wide text-slate-400">
+          Powered by
+        </span>
         <NeuroXBadge />
+        <span className="text-[11px] font-medium tracking-wide text-slate-400">
+          · StageX AI
+        </span>
       </footer>
     </div>
   );

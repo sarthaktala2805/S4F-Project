@@ -1088,12 +1088,12 @@ export default function NavigateView({
   }, [stations, stationFilterMode, stationQuery, selectedVehicle]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-3 px-2 py-3 sm:space-y-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Header & 3D Vehicle Model Notice */}
-      <header className="rounded-3xl border border-cyan-500/20 bg-gradient-to-br from-slate-900/90 via-[#081028] to-[#050816] p-6 sm:p-8">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-3">
+      <header className="rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-slate-900/90 via-[#081028] to-[#050816] p-3 sm:rounded-3xl sm:p-6">
+        <div className="flex flex-col gap-2.5 sm:gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1 sm:space-y-2.5">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <Link
                 href="/"
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 transition-colors hover:text-cyan-200"
@@ -1101,15 +1101,15 @@ export default function NavigateView({
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>VoltPath Home</span>
               </Link>
-              <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+              <span className="rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-300 sm:px-3 sm:text-[11px]">
                 Modules 4–7 • 2D/3D India Navigation
               </span>
             </div>
 
-            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            <h1 className="text-lg font-extrabold tracking-tight text-white sm:text-3xl">
               VoltPath Smart EV Navigation (India)
             </h1>
-            <p className="max-w-3xl text-sm text-slate-300">
+            <p className="hidden max-w-3xl text-sm text-slate-300 sm:block">
               Decoupled backend route strategy comparison, static-vs-live honest
               India charging station discovery, and interactive MapLibre 2D/3D +
               Three.js vehicle navigation.
@@ -1119,19 +1119,19 @@ export default function NavigateView({
           {/* 3D Vehicle Model Disclosure Banner */}
           <div
             data-testid="vehicle-3d-notice-banner"
-            className={`max-w-md rounded-2xl border p-4 text-xs ${
+            className={`max-w-md rounded-xl border p-2.5 text-xs sm:rounded-2xl sm:p-4 ${
               vehicle3DNotice.isGenericFallback
                 ? "border-amber-500/40 bg-amber-500/10 text-amber-100"
                 : "border-emerald-500/40 bg-emerald-500/10 text-emerald-100"
             }`}
           >
-            <div className="flex items-start gap-2.5">
-              <Layers className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-              <div className="space-y-1">
+            <div className="flex items-start gap-2 sm:gap-2.5">
+              <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300 sm:h-4 sm:w-4" />
+              <div className="space-y-0.5 sm:space-y-1">
                 <p className="font-semibold text-slate-50">
                   {vehicle3DNotice.label}
                 </p>
-                <p className="text-[11px] text-slate-300">
+                <p className="hidden text-[11px] text-slate-300 sm:block">
                   Category: {vehicle3DNotice.categoryLabel} •{" "}
                   {vehicle3DNotice.licenseNotice}
                 </p>
@@ -1151,10 +1151,10 @@ export default function NavigateView({
         </div>
       )}
 
-      {/* Main Split Workspace: Planner Sidebar + Interactive Map / Telemetry */}
-      <div className="grid gap-6 lg:grid-cols-[400px_1fr]">
+      {/* Main Split Workspace: Map first on mobile, Planner Sidebar first on desktop */}
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-[400px_1fr]">
         {/* Left Column: EV Selector, India Search, Routing Parameters & Strategy Cards */}
-        <aside className="space-y-5">
+        <aside className="order-2 space-y-5 lg:order-1">
           {/* EV Selection */}
           <section className="rounded-2xl border border-slate-800/90 bg-slate-900/50 p-5 space-y-4">
             <div className="flex items-center justify-between">
@@ -1751,9 +1751,10 @@ export default function NavigateView({
         </aside>
 
         {/* Right Column: Interactive Map, 2D/3D + Playback + Live GPS Controls, Telemetry & Chargers */}
-        <div className="space-y-5">
-          {/* Map Toolbar: 2D/3D Toggle, Follow Vehicle, Preview & Live GPS Mode */}
-          <section className="rounded-2xl border border-slate-800/90 bg-slate-900/50 p-4 space-y-4">
+        <div className="order-1 space-y-4 sm:space-y-5 lg:order-2">
+          {/* Map Toolbar + MapLibre Canvas (Map appears first on mobile) */}
+          <section className="flex flex-col gap-3 rounded-2xl border border-slate-800/90 bg-slate-900/50 p-1.5 sm:gap-4 sm:p-4">
+            <div className="order-2 space-y-4 p-2 sm:p-0 lg:order-1">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* 2D / 3D Map Toggle */}
               <div className="flex items-center gap-2">
@@ -2149,8 +2150,10 @@ export default function NavigateView({
                 </div>
               </div>
             </div>
+            </div>
 
             {/* MapLibre + Three.js Canvas */}
+            <div className="order-1 lg:order-2">
             <IndiaMapCanvas
               viewMode={viewMode}
               styleMode={styleMode}
@@ -2191,8 +2194,10 @@ export default function NavigateView({
               }}
               onSelectStation={(station) => setSelectedStation(station)}
             />
+            </div>
 
             {/* Live Telemetry HUD */}
+            <div className="order-3">
             <div
               data-testid="live-telemetry-hud"
               aria-label="Live Navigation Telemetry"
@@ -2258,6 +2263,7 @@ export default function NavigateView({
                   <span>{telemetry.speedKmh.toFixed(0)} km/h</span>
                 </p>
               </div>
+            </div>
             </div>
           </section>
 
