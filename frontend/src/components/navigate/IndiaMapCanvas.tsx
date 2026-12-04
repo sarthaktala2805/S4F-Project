@@ -29,7 +29,6 @@ import {
   INDIA_DEFAULT_CENTER,
   INDIA_DEFAULT_ZOOM,
   OSM_ATTRIBUTION,
-  OSM_TILE_POLICY_NOTICE,
   resolveIndiaMapStyle,
   VOLTPATH_3D_BUILDINGS_LAYER_ID,
 } from "@/lib/mapStyle";
@@ -417,6 +416,9 @@ export default function IndiaMapCanvas({
   }, [recommendedStops, stations]);
 
   const styleOptions = useMemo(() => getAvailableMapStyles(), []);
+  const [styleMenuOpen, setStyleMenuOpen] = useState(false);
+  const activeStyleOption =
+    styleOptions.find((item) => item.id === styleMode) ?? styleOptions[0];
   const activeStyleAttribution = getMapStyleAttribution(
     styleMode,
     usingFallbackRaster
@@ -652,10 +654,6 @@ export default function IndiaMapCanvas({
 
         mapRef.current = map;
 
-        map.addControl(
-          new maplibregl.AttributionControl({ compact: false }),
-          "bottom-right"
-        );
         map.addControl(
           new maplibregl.NavigationControl({ visualizePitch: true }),
           "top-right"
@@ -1323,14 +1321,15 @@ export default function IndiaMapCanvas({
     <div
       data-testid="india-map-canvas"
       data-view-mode={viewMode}
-      className="relative h-[520px] w-full overflow-hidden rounded-2xl border border-slate-800/90 bg-[#050816] sm:h-[620px]"
+      className="w-full overflow-hidden rounded-2xl border border-slate-800/90 bg-[#050816]"
     >
-      <div
-        ref={containerRef}
-        data-testid="maplibre-container"
-        className="h-full w-full"
-        aria-label="Interactive India EV navigation map"
-      />
+      <div className="relative h-[62vh] min-h-[460px] w-full sm:h-[620px]">
+        <div
+          ref={containerRef}
+          data-testid="maplibre-container"
+          className="h-full w-full"
+          aria-label="Interactive India EV navigation map"
+        />
 
       {/* Top-left live map mode, style selector & interactive pick toolbar */}
       <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-2">
@@ -1344,34 +1343,57 @@ export default function IndiaMapCanvas({
         </span>
 
         {onStyleModeChange && (
-          <div
-            role="group"
-            aria-label="Map style selector"
-            className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-[#050816]/90 p-0.5 text-[11px] backdrop-blur"
-          >
-            <Layers className="ml-2 h-3 w-3 text-slate-400" />
-            {styleOptions.map((opt) => {
-              const active = styleMode === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={!opt.available}
-                  title={opt.unavailableReason ?? opt.attribution}
-                  onClick={() => onStyleModeChange(opt.id)}
-                  className={`rounded-full px-2.5 py-0.5 font-medium transition-colors ${
-                    active
-                      ? "bg-cyan-500/20 text-cyan-200"
-                      : opt.available
-                      ? "text-slate-300 hover:bg-slate-800 hover:text-white"
-                      : "cursor-not-allowed text-slate-500"
-                  }`}
-                >
-                  {opt.label}
-                  {!opt.available ? " (N/A)" : ""}
-                </button>
-              );
-            })}
+          <div className="pointer-events-auto relative">
+            <button
+              type="button"
+              data-testid="map-style-trigger"
+              aria-haspopup="menu"
+              aria-expanded={styleMenuOpen}
+              aria-label="Map style selector"
+              onClick={() => setStyleMenuOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#050816]/90 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur transition-colors hover:border-cyan-400/60 hover:text-cyan-200"
+            >
+              <Layers className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+              <span>{activeStyleOption?.label ?? "Standard"}</span>
+            </button>
+            {styleMenuOpen && (
+              <div
+                role="menu"
+                aria-label="Map style options"
+                data-testid="map-style-menu"
+                className="absolute left-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-slate-700/90 bg-[#070c21]/95 p-1.5 text-[11px] shadow-2xl backdrop-blur"
+              >
+                {styleOptions.map((opt) => {
+                  const active = styleMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
+                      disabled={!opt.available}
+                      title={opt.unavailableReason ?? opt.attribution}
+                      onClick={() => {
+                        onStyleModeChange(opt.id);
+                        setStyleMenuOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                        active
+                          ? "bg-cyan-500/20 font-semibold text-cyan-200"
+                          : opt.available
+                          ? "text-slate-200 hover:bg-slate-800 hover:text-white"
+                          : "cursor-not-allowed text-slate-500"
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      <span className="text-[10px]">
+                        {active ? "Active" : opt.available ? "Select" : "Not configured"}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -1681,27 +1703,20 @@ export default function IndiaMapCanvas({
         </div>
       )}
 
-      {/* Persistent non-overlapping OSM & provider attribution overlay */}
-      <div
-        data-testid="map-attribution-bar"
-        className="pointer-events-auto absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] rounded-lg border border-slate-800/90 bg-[#050816]/90 px-2.5 py-1.5 text-[11px] text-slate-300 backdrop-blur"
-      >
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-          <span className="font-medium text-slate-100">{activeStyleAttribution}</span>
-          {routeAttribution && (
-            <span className="text-slate-400">• {routeAttribution}</span>
-          )}
-          {mergedStations.length > 0 && (
-            <span className="text-slate-400">• Open Charge Map (CC BY 4.0)</span>
-          )}
-        </div>
-        <p className="mt-0.5 text-[10px] text-slate-400">
-          {usingFallbackRaster
-            ? "OSM raster fallback active (vector style unavailable). "
-            : ""}
-          {OSM_TILE_POLICY_NOTICE}
-        </p>
       </div>
+
+      {/* Compact provider attribution footer directly below the map */}
+      <footer
+        data-testid="map-attribution-bar"
+        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-800/90 bg-[#050816] px-3 py-1.5 text-[10px] leading-snug text-slate-400 sm:text-[11px]"
+      >
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="text-slate-300">{activeStyleAttribution}</span>
+          {routeAttribution && <span>• {routeAttribution}</span>}
+          {mergedStations.length > 0 && <span>• Open Charge Map (CC BY 4.0)</span>}
+          {usingFallbackRaster && <span>• OSM raster fallback</span>}
+        </div>
+      </footer>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getApiBaseUrl } from "@/lib/vehiclesApi";
+import NeuroXBadge from "@/components/NeuroXBadge";
 import {
   BatteryCharging,
   Compass,
@@ -63,8 +63,6 @@ const CORE_PILLARS: ReadonlyArray<CorePillar> = [
 ];
 
 export default function HomePage() {
-  const apiBaseUrl = getApiBaseUrl();
-
   return (
     <div id="overview" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <section className="relative overflow-hidden rounded-3xl border border-cyan-500/20 bg-gradient-to-br from-slate-900/90 via-[#081028] to-[#050816] p-8 shadow-2xl sm:p-12">
@@ -133,15 +131,6 @@ export default function HomePage() {
               height={160}
               className="h-36 w-36 object-contain drop-shadow-[0_0_24px_rgba(34,211,238,0.35)] sm:h-40 sm:w-40"
             />
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-cyan-300">VoltPath Platform</p>
-              <p className="text-xs text-slate-400">
-                API Endpoint:{" "}
-                <code className="rounded bg-slate-900 px-1.5 py-0.5 text-cyan-200">
-                  {apiBaseUrl}
-                </code>
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -193,8 +182,7 @@ export default function HomePage() {
                 VoltPath Mobility &amp; Ecosystem Platform Active
               </h2>
               <p className="text-sm text-slate-400">
-                Manage your EV garage, saved India routes, logged journeys, and SDG 17 collaborations backed by{" "}
-                <code className="text-slate-200">{apiBaseUrl}/health</code>.
+                Manage your EV garage, saved India routes, logged journeys, and SDG 17 collaborations.
               </p>
             </div>
           </div>
@@ -217,6 +205,11 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-5 text-xs text-slate-400">
+        <span>VoltPath • Open &amp; Verifiable EV Mobility Intelligence</span>
+        <NeuroXBadge />
+      </footer>
     </div>
   );
 }

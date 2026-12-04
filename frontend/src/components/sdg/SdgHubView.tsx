@@ -674,13 +674,14 @@ export default function SdgHubView() {
         <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-amber-400/25 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-100">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
           <p>
-            <strong>Transparency Disclosure:</strong> Curated reference entries
-            marked <span className="font-semibold">Sample Directory Profile</span>{" "}
-            or <span className="font-semibold">Sample Initiative</span> illustrate
-            SDG 17 workflows and are not active third-party contracts. Newly
-            submitted organization profiles start as{" "}
-            <span className="font-semibold">Pending Admin Verification</span> until
-            reviewed by a VoltPath administrator.
+            <strong>Demo Data &amp; Transparency Notice:</strong> Entries marked{" "}
+            <span className="font-semibold">Sample Directory Profile</span>,{" "}
+            <span className="font-semibold">Demo Data</span>, or{" "}
+            <span className="font-semibold">Sample Initiative</span> are
+            illustrative examples only—not confirmed VoltPath partnerships or
+            commercial advertisements. Newly submitted organization profiles start
+            as <span className="font-semibold">Pending Admin Verification</span>{" "}
+            until reviewed by a VoltPath administrator.
           </p>
         </div>
       </section>
@@ -896,9 +897,14 @@ export default function SdgHubView() {
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {partner.is_seed_sample && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
-                          Sample Directory Profile
-                        </span>
+                        <>
+                          <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
+                            Sample Directory Profile
+                          </span>
+                          <span className="inline-flex items-center rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                            Demo Data
+                          </span>
+                        </>
                       )}
                       <VerificationStatusBadge status={partner.verification_status} />
                     </div>
@@ -936,15 +942,20 @@ export default function SdgHubView() {
                           : "linked initiatives"}
                       </span>
                       {safeWebsite && (
-                        <a
-                          href={safeWebsite}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-cyan-300 hover:text-cyan-200"
-                        >
-                          <span>Website</span>
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
+                        <span className="inline-flex items-center gap-1.5">
+                          <a
+                            href={safeWebsite}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-medium text-cyan-300 hover:text-cyan-200"
+                          >
+                            <span>Website</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                          {partner.is_seed_sample && (
+                            <span className="text-[10px] text-amber-200/90">(Demo Link)</span>
+                          )}
+                        </span>
                       )}
                     </div>
 
@@ -1177,9 +1188,14 @@ export default function SdgHubView() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {collab.is_seed_sample && (
-                          <span className="rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
-                            Sample Initiative
-                          </span>
+                          <>
+                            <span className="rounded-full border border-indigo-400/40 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
+                              Sample Initiative
+                            </span>
+                            <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                              Demo Data
+                            </span>
+                          </>
                         )}
                         <span
                           className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${COLLAB_STATUS_BADGE_STYLES[collab.status]}`}
