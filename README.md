@@ -9,13 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="https://your-voltpath-url.vercel.app">Live Website</a> •
+  <a href="https://voltpath-one.vercel.app">Live Website</a> •
   <a href="https://github.com/sarthaktala2805/S4F-Project">GitHub Repository</a> •
   <a href="docs/ARCHITECTURE.md">Architecture Docs</a> •
   <a href="backend/ml/README.md">ML Pipeline Docs</a>
 </p>
-
-> **Note:** Replace `https://your-voltpath-url.vercel.app` above with your deployed Vercel frontend URL before pushing.
 
 ---
 
