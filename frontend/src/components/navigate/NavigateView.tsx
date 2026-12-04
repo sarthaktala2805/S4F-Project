@@ -40,6 +40,7 @@ import ReportIssueModal from "@/components/common/ReportIssueModal";
 import IndiaMapCanvas, {
   type VehiclePose,
 } from "@/components/navigate/IndiaMapCanvas";
+import VehiclePhoto from "@/components/vehicles/VehiclePhoto";
 import { useAuth } from "@/context/AuthContext";
 import { createSavedRoute } from "@/lib/dashboardApi";
 import type { SavedRouteItem } from "@/types/dashboard";
@@ -52,21 +53,29 @@ import {
 } from "@/lib/mapStyle";
 import {
   fetchChargingStations,
+  fetchPoisInBbox,
   geocodeIndiaLocation,
   planEvRoutes,
+  reverseGeocodeIndiaLocation,
 } from "@/lib/navigationApi";
 import { get3DModelNotice } from "@/lib/vehicle3dFactory";
 import { ApiError, fetchVehicles } from "@/lib/vehiclesApi";
-import type {
-  ChargingStation,
-  Coordinate,
-  GeocodeResult,
-  MapViewMode,
-  NavigationMode,
-  RouteOption,
-  RoutePlanResponse,
-  RouteStrategy,
-  RoutingProviderName,
+import {
+  POI_CATEGORY_META,
+  type ChargingStation,
+  type Coordinate,
+  type GeocodeResult,
+  type MapPickMode,
+  type MapStyleMode,
+  type MapViewMode,
+  type NavigationMode,
+  type POICategory,
+  type POIItem,
+  type RouteOption,
+  type RoutePlanResponse,
+  type RouteStrategy,
+  type RoutingProviderName,
+  type SelectedLocationPoint,
 } from "@/types/navigation";
 import { ROAD_CONDITION_OPTIONS, type RoadCondition } from "@/types/predict";
 import { VEHICLE_CATEGORY_LABELS, type VehicleSummary } from "@/types/vehicle";
@@ -200,9 +209,42 @@ export default function NavigateView({
   const [selectedStrategy, setSelectedStrategy] =
     useState<RouteStrategy>("energy_efficient");
 
-  // Map 2D/3D, Preview & Live GPS state
+  // Map 2D/3D, Style, Pick Mode, Preview & Live GPS state
   const [viewMode, setViewMode] = useState<MapViewMode>("3d");
+  const [styleMode, setStyleMode] = useState<MapStyleMode>("standard");
+  const [mapPickMode, setMapPickMode] = useState<MapPickMode>("none");
   const [followVehicle, setFollowVehicle] = useState<boolean>(false);
+
+  // Map Discovery, Layers & 14-Category POI state
+  const [mapSearchQuery, setMapSearchQuery] = useState("");
+  const [mapSearching, setMapSearching] = useState(false);
+  const [mapSearchResults, setMapSearchResults] = useState<GeocodeResult[]>([]);
+  const [mapSearchError, setMapSearchError] = useState<string | null>(null);
+  const [selectedMapPlace, setSelectedMapPlace] = useState<GeocodeResult | null>(null);
+  const [flyToTarget, setFlyToTarget] = useState<{
+    lat: number;
+    lon: number;
+    zoom?: number;
+    nonce: number;
+  } | null>(null);
+  const [showEvChargers, setShowEvChargers] = useState<boolean>(true);
+  const [show3dBuildings, setShow3dBuildings] = useState<boolean>(true);
+  const [activePoiCategories, setActivePoiCategories] = useState<POICategory[]>([
+    "hospital",
+    "fuel",
+    "railway",
+    "bus",
+    "parking",
+  ]);
+  const [pois, setPois] = useState<POIItem[]>([]);
+  const [poisLoading, setPoisLoading] = useState(false);
+  const [poisNotice, setPoisNotice] = useState<string | null>(
+    "Zoom in to z11.5+ (or search a city/town) to load live OpenStreetMap POIs."
+  );
+  const [viewportState, setViewportState] = useState<{
+    bbox: string;
+    zoom: number;
+  } | null>(null);
   const [navigationMode, setNavigationMode] =
     useState<NavigationMode>("preview");
 
@@ -494,56 +536,238 @@ export default function NavigateView({
     setDestSuggestions([]);
   }, [originQuery, destQuery, originCoord, destCoord]);
 
+  const planRoutesForCoordinates = useCallback(
+    async (origin: Coordinate, destination: Coordinate) => {
+      if (!selectedVehicle) {
+        setPlanError("Select an electric vehicle before planning routes.");
+        return;
+      }
+
+      setPlanning(true);
+      setPlanError(null);
+      setIsPlaying(false);
+      setPreviewProgress(0);
+      setSaveRouteError(null);
+      setSavedRouteRecord(null);
+      setSaveRouteNeedsAuth(false);
+
+      try {
+        const response = await planEvRoutes({
+          origin,
+          destination,
+          vehicle_id: selectedVehicle.id,
+          provider,
+          strategies: [...STRATEGY_ORDER],
+          starting_soc_percent: startingSoc,
+          road_condition: roadCondition,
+          ambient_temp_c: ambientTempC,
+          payload_kg: payloadKg,
+          ac_hvac_enabled: acEnabled,
+          include_charging_stops: true,
+        });
+
+        setRoutePlan(response);
+        setSelectedStrategy(response.recommended_strategy);
+
+        const recommendedRoute =
+          response.routes.find(
+            (r) => r.strategy === response.recommended_strategy
+          ) ?? response.routes[0];
+        if (recommendedRoute?.charging_stops?.length) {
+          setSelectedStation(recommendedRoute.charging_stops[0].station);
+        }
+      } catch (err) {
+        setPlanError(
+          err instanceof ApiError
+            ? err.detail
+            : "Route planning failed. Check backend connectivity."
+        );
+      } finally {
+        setPlanning(false);
+      }
+    },
+    [
+      selectedVehicle,
+      provider,
+      startingSoc,
+      roadCondition,
+      ambientTempC,
+      payloadKg,
+      acEnabled,
+    ]
+  );
+
   const handlePlanRoutes = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedVehicle) {
-      setPlanError("Select an electric vehicle before planning routes.");
-      return;
-    }
+    await planRoutesForCoordinates(originCoord, destCoord);
+  };
 
-    setPlanning(true);
+  const handleMapPickCoordinate = useCallback(
+    async (lat: number, lon: number) => {
+      const target = mapPickMode;
+      if (target === "none") {
+        return;
+      }
+      const fallbackLabel = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      const pickedCoord: Coordinate = { lat, lon };
+      setMapPickMode("none");
+
+      if (target === "origin") {
+        setOriginCoord(pickedCoord);
+        setOriginQuery(fallbackLabel);
+        setOriginSuggestions([]);
+      } else {
+        setDestCoord(pickedCoord);
+        setDestQuery(fallbackLabel);
+        setDestSuggestions([]);
+      }
+
+      const nextOrigin = target === "origin" ? pickedCoord : originCoord;
+      const nextDest = target === "destination" ? pickedCoord : destCoord;
+
+      void reverseGeocodeIndiaLocation(lat, lon)
+        .then((res) => {
+          const resolvedName = res.results[0]?.display_name;
+          if (res.attribution) {
+            setGeocodeAttribution(res.attribution);
+          }
+          if (resolvedName) {
+            if (target === "origin") {
+              setOriginQuery(resolvedName);
+            } else {
+              setDestQuery(resolvedName);
+            }
+          }
+        })
+        .catch(() => {
+          // Keep formatted coordinates when reverse geocoding is unavailable
+        });
+
+      await planRoutesForCoordinates(nextOrigin, nextDest);
+    },
+    [mapPickMode, originCoord, destCoord, planRoutesForCoordinates]
+  );
+
+  const handleClearRoute = useCallback(() => {
+    setRoutePlan(null);
     setPlanError(null);
     setIsPlaying(false);
     setPreviewProgress(0);
-    setSaveRouteError(null);
+    setMapPickMode("none");
     setSavedRouteRecord(null);
-    setSaveRouteNeedsAuth(false);
+    setSaveRouteError(null);
+  }, []);
 
-    try {
-      const response = await planEvRoutes({
-        origin: originCoord,
-        destination: destCoord,
-        vehicle_id: selectedVehicle.id,
-        provider,
-        strategies: [...STRATEGY_ORDER],
-        starting_soc_percent: startingSoc,
-        road_condition: roadCondition,
-        ambient_temp_c: ambientTempC,
-        payload_kg: payloadKg,
-        ac_hvac_enabled: acEnabled,
-        include_charging_stops: true,
-      });
+  const originPoint: SelectedLocationPoint = useMemo(
+    () => ({
+      lat: originCoord.lat,
+      lon: originCoord.lon,
+      label: originQuery || `${originCoord.lat.toFixed(4)}, ${originCoord.lon.toFixed(4)}`,
+    }),
+    [originCoord, originQuery]
+  );
 
-      setRoutePlan(response);
-      setSelectedStrategy(response.recommended_strategy);
+  const destinationPoint: SelectedLocationPoint = useMemo(
+    () => ({
+      lat: destCoord.lat,
+      lon: destCoord.lon,
+      label: destQuery || `${destCoord.lat.toFixed(4)}, ${destCoord.lon.toFixed(4)}`,
+    }),
+    [destCoord, destQuery]
+  );
 
-      const recommendedRoute =
-        response.routes.find(
-          (r) => r.strategy === response.recommended_strategy
-        ) ?? response.routes[0];
-      if (recommendedRoute?.charging_stops?.length) {
-        setSelectedStation(recommendedRoute.charging_stops[0].station);
+  const handleMapDiscoverySearch = useCallback(
+    async (queryOverride?: string) => {
+      const q = (queryOverride ?? mapSearchQuery).trim();
+      if (q.length < 2) {
+        setMapSearchError("Enter at least 2 characters to search India places or POIs.");
+        return;
       }
-    } catch (err) {
-      setPlanError(
-        err instanceof ApiError
-          ? err.detail
-          : "Route planning failed. Check backend connectivity."
-      );
-    } finally {
-      setPlanning(false);
+      setMapSearching(true);
+      setMapSearchError(null);
+      try {
+        const res = await geocodeIndiaLocation(q, { limit: 6, countrycodes: "in" });
+        setMapSearchResults(res.results);
+        if (res.attribution) {
+          setGeocodeAttribution(res.attribution);
+        }
+        if (res.results.length === 0) {
+          setMapSearchError(`No OpenStreetMap matches found for "${q}".`);
+        }
+      } catch (err) {
+        setMapSearchError(
+          err instanceof ApiError
+            ? err.detail
+            : "Map search failed. Check Nominatim connectivity."
+        );
+      } finally {
+        setMapSearching(false);
+      }
+    },
+    [mapSearchQuery]
+  );
+
+  const jumpToCoordinates = useCallback(
+    (lat: number, lon: number, label: string, zoom = 14.5) => {
+      setSelectedMapPlace({
+        place_id: `jump-${lat}-${lon}`,
+        display_name: label,
+        lat,
+        lon,
+        location_type: "place",
+        city: null,
+        state: null,
+        country: "India",
+      });
+      setFlyToTarget((prev) => ({
+        lat,
+        lon,
+        zoom,
+        nonce: (prev?.nonce ?? 0) + 1,
+      }));
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!viewportState) {
+      return;
     }
-  };
+    if (activePoiCategories.length === 0) {
+      setPois([]);
+      setPoisNotice("Select one or more POI categories above to display markers.");
+      return;
+    }
+    if (viewportState.zoom < 11.5) {
+      setPois([]);
+      setPoisNotice("Zoom in to z11.5+ (or search a city/town) to load live OpenStreetMap POIs.");
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setPoisLoading(true);
+      void fetchPoisInBbox(viewportState.bbox, activePoiCategories, 120, controller.signal)
+        .then((res) => {
+          setPois(res.items);
+          setPoisNotice(
+            res.notice ??
+              `${res.total} OpenStreetMap POIs loaded${res.cached ? " (cached)" : ""}.`
+          );
+        })
+        .catch((err: unknown) => {
+          if (err instanceof Error && err.name === "AbortError") {
+            return;
+          }
+          setPoisNotice("Overpass POI service temporarily unavailable; map tiles remain active.");
+        })
+        .finally(() => setPoisLoading(false));
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [viewportState, activePoiCategories]);
 
   const handleSaveActiveRoute = useCallback(async () => {
     if (!activeRoute) {
@@ -981,29 +1205,40 @@ export default function NavigateView({
             </label>
 
             {selectedVehicle && (
-              <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px]">
-                <div>
-                  <p className="text-slate-400">Usable / Gross</p>
-                  <p className="font-semibold text-slate-100">
-                    {selectedVehicle.usable_battery_kwh ??
-                      selectedVehicle.battery_capacity_kwh ??
-                      "Unknown"}{" "}
-                    kWh
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-400">Claimed Range</p>
-                  <p className="font-semibold text-slate-100">
-                    {selectedVehicle.claimed_range_km
-                      ? `${selectedVehicle.claimed_range_km} km`
-                      : "Unknown"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-400">Connectors</p>
-                  <p className="truncate font-semibold text-cyan-200">
-                    {selectedVehicle.supported_connectors?.join(", ") || "Unknown"}
-                  </p>
+              <div className="space-y-3">
+                <VehiclePhoto
+                  make={selectedVehicle.make}
+                  model={selectedVehicle.model}
+                  imageUrl={selectedVehicle.image_url}
+                  imageSourceUrl={selectedVehicle.image_source_url}
+                  imageAttribution={selectedVehicle.image_attribution}
+                  imageLicense={selectedVehicle.image_license}
+                  compact
+                />
+                <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-[11px]">
+                  <div>
+                    <p className="text-slate-400">Usable / Gross</p>
+                    <p className="font-semibold text-slate-100">
+                      {selectedVehicle.usable_battery_kwh ??
+                        selectedVehicle.battery_capacity_kwh ??
+                        "Unknown"}{" "}
+                      kWh
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400">Claimed Range</p>
+                    <p className="font-semibold text-slate-100">
+                      {selectedVehicle.claimed_range_km
+                        ? `${selectedVehicle.claimed_range_km} km`
+                        : "Unknown"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-400">Connectors</p>
+                    <p className="truncate font-semibold text-cyan-200">
+                      {selectedVehicle.supported_connectors?.join(", ") || "Unknown"}
+                    </p>
+                  </div>
                 </div>
               </div>
             )}
@@ -1077,9 +1312,24 @@ export default function NavigateView({
                   <span>{originGeocoding ? "..." : "Find"}</span>
                 </button>
               </div>
-              <p className="text-[11px] font-mono text-slate-400">
-                Coords: {originCoord.lat.toFixed(4)}, {originCoord.lon.toFixed(4)}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-mono text-slate-400">
+                  Coords: {originCoord.lat.toFixed(4)}, {originCoord.lon.toFixed(4)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMapPickMode((prev) => (prev === "origin" ? "none" : "origin"))
+                  }
+                  className={`rounded-lg border px-2 py-0.5 font-medium transition-colors ${
+                    mapPickMode === "origin"
+                      ? "border-emerald-400 bg-emerald-500 text-slate-950"
+                      : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                  }`}
+                >
+                  {mapPickMode === "origin" ? "Click Map for Start…" : "Select Start on Map"}
+                </button>
+              </div>
               {originSuggestions.length > 0 && (
                 <ul
                   aria-label="Origin search results"
@@ -1133,9 +1383,28 @@ export default function NavigateView({
                   <span>{destGeocoding ? "..." : "Find"}</span>
                 </button>
               </div>
-              <p className="text-[11px] font-mono text-slate-400">
-                Coords: {destCoord.lat.toFixed(4)}, {destCoord.lon.toFixed(4)}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="font-mono text-slate-400">
+                  Coords: {destCoord.lat.toFixed(4)}, {destCoord.lon.toFixed(4)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMapPickMode((prev) =>
+                      prev === "destination" ? "none" : "destination"
+                    )
+                  }
+                  className={`rounded-lg border px-2 py-0.5 font-medium transition-colors ${
+                    mapPickMode === "destination"
+                      ? "border-rose-400 bg-rose-500 text-white"
+                      : "border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
+                  }`}
+                >
+                  {mapPickMode === "destination"
+                    ? "Click Map for Dest…"
+                    : "Select Destination on Map"}
+                </button>
+              </div>
               {destSuggestions.length > 0 && (
                 <ul
                   aria-label="Destination search results"
@@ -1675,9 +1944,218 @@ export default function NavigateView({
               </div>
             )}
 
+            {/* Map Search & Discovery + 14 Toggleable POI Categories */}
+            <div className="space-y-2.5 rounded-2xl border border-slate-800/90 bg-slate-950/80 p-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex min-w-[220px] flex-1 gap-2">
+                  <input
+                    type="text"
+                    aria-label="Search cities, towns, villages, landmarks, or businesses"
+                    value={mapSearchQuery}
+                    onChange={(e) => setMapSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleMapDiscoverySearch();
+                      }
+                    }}
+                    placeholder="Search Ahmedabad, Jamnagar, villages, hospitals, petrol pumps..."
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={mapSearching}
+                    onClick={() => void handleMapDiscoverySearch()}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-60"
+                  >
+                    <Search className="h-3.5 w-3.5" />
+                    <span>{mapSearching ? "Searching…" : "Explore"}</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  {[
+                    { label: "Ahmedabad", lat: 23.0225, lon: 72.5714, zoom: 14.5 },
+                    { label: "Jamnagar", lat: 22.4707, lon: 70.0577, zoom: 14.5 },
+                    { label: "Anand (Town)", lat: 22.5645, lon: 72.9289, zoom: 14.2 },
+                    { label: "Luvarsar", lat: 22.4167, lon: 70.0167, zoom: 14.2 },
+                    { label: "Dholavira (Rural)", lat: 23.8861, lon: 70.2128, zoom: 13.5 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() =>
+                        jumpToCoordinates(preset.lat, preset.lon, preset.label, preset.zoom)
+                      }
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-medium text-slate-200 hover:border-cyan-400 hover:text-cyan-200"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {mapSearchError && (
+                <p role="alert" className="text-[11px] text-rose-300">
+                  {mapSearchError}
+                </p>
+              )}
+
+              {mapSearchResults.length > 0 && (
+                <ul
+                  aria-label="Map discovery search results"
+                  className="max-h-36 space-y-1 overflow-y-auto rounded-xl border border-slate-800 bg-slate-900/90 p-1.5 text-xs"
+                >
+                  {mapSearchResults.map((item) => (
+                    <li key={item.place_id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedMapPlace(item);
+                          setMapSearchResults([]);
+                          setFlyToTarget((prev) => ({
+                            lat: item.lat,
+                            lon: item.lon,
+                            zoom: 14.5,
+                            nonce: (prev?.nonce ?? 0) + 1,
+                          }));
+                        }}
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-slate-200 hover:bg-slate-800 hover:text-cyan-200"
+                      >
+                        <span className="truncate">{item.display_name}</span>
+                        <span className="shrink-0 font-mono text-[10px] text-slate-400">
+                          {item.lat.toFixed(3)}, {item.lon.toFixed(3)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {selectedMapPlace && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs">
+                  <div>
+                    <p className="font-semibold text-cyan-100">
+                      {selectedMapPlace.display_name}
+                    </p>
+                    <p className="font-mono text-[10px] text-cyan-200/80">
+                      {selectedMapPlace.lat.toFixed(5)}, {selectedMapPlace.lon.toFixed(5)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOriginCoord({
+                          lat: selectedMapPlace.lat,
+                          lon: selectedMapPlace.lon,
+                        });
+                        setOriginQuery(selectedMapPlace.display_name);
+                      }}
+                      className="rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                    >
+                      Set Start
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextDest = {
+                          lat: selectedMapPlace.lat,
+                          lon: selectedMapPlace.lon,
+                        };
+                        setDestCoord(nextDest);
+                        setDestQuery(selectedMapPlace.display_name);
+                        void planRoutesForCoordinates(originCoord, nextDest);
+                      }}
+                      className="rounded-lg border border-cyan-500/40 bg-cyan-500/20 px-2.5 py-1 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-500/30"
+                    >
+                      Directions
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMapPlace(null)}
+                      className="text-slate-400 hover:text-white"
+                      aria-label="Dismiss selected place"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Toggleable Map Layers & 14 POI Categories */}
+              <div className="space-y-1.5 border-t border-slate-800/80 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold uppercase tracking-wider text-slate-400">
+                    Map Layers &amp; POI Filters (14 Categories)
+                  </span>
+                  <span className="text-slate-400">
+                    {poisLoading ? "Loading OpenStreetMap POIs…" : poisNotice}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  <button
+                    type="button"
+                    aria-pressed={showEvChargers}
+                    onClick={() => setShowEvChargers((prev) => !prev)}
+                    className={`rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
+                      showEvChargers
+                        ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                        : "border-slate-700 bg-slate-900 text-slate-400"
+                    }`}
+                  >
+                    ⚡ EV Chargers
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={show3dBuildings}
+                    onClick={() => setShow3dBuildings((prev) => !prev)}
+                    className={`rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
+                      show3dBuildings
+                        ? "border-indigo-400 bg-indigo-500/20 text-indigo-200"
+                        : "border-slate-700 bg-slate-900 text-slate-400"
+                    }`}
+                  >
+                    3D Buildings
+                  </button>
+                  {POI_CATEGORY_META.map((cat) => {
+                    const active = activePoiCategories.includes(cat.id);
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          setActivePoiCategories((prev) =>
+                            prev.includes(cat.id)
+                              ? prev.filter((item) => item !== cat.id)
+                              : [...prev, cat.id]
+                          )
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium transition-colors ${
+                          active
+                            ? "border-slate-500 bg-slate-800 text-slate-100"
+                            : "border-slate-800 bg-slate-950 text-slate-500 hover:text-slate-300"
+                        }`}
+                      >
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: cat.color }}
+                        />
+                        <span>{cat.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             {/* MapLibre + Three.js Canvas */}
             <IndiaMapCanvas
               viewMode={viewMode}
+              styleMode={styleMode}
+              onStyleModeChange={setStyleMode}
+              onViewModeChange={setViewMode}
               routes={routes}
               selectedStrategy={activeRoute?.strategy ?? selectedStrategy}
               stations={filteredStations}
@@ -1690,6 +2168,27 @@ export default function NavigateView({
               }
               vehicleAssetUrl={selectedVehicle?.model_3d_asset_url ?? null}
               followVehicle={followVehicle}
+              mapPickMode={mapPickMode}
+              onMapPickModeChange={setMapPickMode}
+              onMapPickCoordinate={(lat, lon) => void handleMapPickCoordinate(lat, lon)}
+              originPoint={originPoint}
+              destinationPoint={destinationPoint}
+              onClearRoute={handleClearRoute}
+              pois={pois}
+              showEvChargers={showEvChargers}
+              show3dBuildings={show3dBuildings}
+              flyToTarget={flyToTarget}
+              onViewportChange={(bbox, zoom) => setViewportState({ bbox, zoom })}
+              onSelectPoiAsOrigin={(poi) => {
+                setOriginCoord({ lat: poi.lat, lon: poi.lon });
+                setOriginQuery(poi.name);
+              }}
+              onSelectPoiAsDestination={(poi) => {
+                const nextDest = { lat: poi.lat, lon: poi.lon };
+                setDestCoord(nextDest);
+                setDestQuery(poi.name);
+                void planRoutesForCoordinates(originCoord, nextDest);
+              }}
               onSelectStation={(station) => setSelectedStation(station)}
             />
 
@@ -1993,14 +2492,36 @@ export default function NavigateView({
                           {selectedStation.access_type ?? "Access Unspecified"}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setStationReportOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition-colors hover:border-cyan-400/50 hover:text-cyan-200"
-                      >
-                        <Flag className="h-3 w-3" aria-hidden="true" />
-                        <span>Report Station Issue</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextDest = {
+                              lat: selectedStation.latitude,
+                              lon: selectedStation.longitude,
+                            };
+                            setDestCoord(nextDest);
+                            setDestQuery(
+                              [selectedStation.name, selectedStation.city]
+                                .filter(Boolean)
+                                .join(", ")
+                            );
+                            void planRoutesForCoordinates(originCoord, nextDest);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200 transition-colors hover:bg-cyan-500/25"
+                        >
+                          <Navigation className="h-3 w-3" aria-hidden="true" />
+                          <span>Directions</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStationReportOpen(true)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition-colors hover:border-cyan-400/50 hover:text-cyan-200"
+                        >
+                          <Flag className="h-3 w-3" aria-hidden="true" />
+                          <span>Report Station Issue</span>
+                        </button>
+                      </div>
                     </div>
 
                     {/* Block A: Static Station Metadata */}

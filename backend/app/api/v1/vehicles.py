@@ -109,6 +109,10 @@ def _vehicle_base_payload(vehicle: Vehicle) -> dict[str, Any]:
         "model_3d_category": vehicle.model_3d_category,
         "model_3d_asset_url": vehicle.model_3d_asset_url,
         "is_generic_3d_fallback": vehicle.is_generic_3d_fallback,
+        "image_url": vehicle.image_url,
+        "image_source_url": vehicle.image_source_url,
+        "image_attribution": vehicle.image_attribution,
+        "image_license": vehicle.image_license,
         "provenance_summary": _build_provenance_summary(vehicle.provenance_records),
     }
 

@@ -114,6 +114,11 @@ export interface VehicleSummary {
   model_3d_asset_url: string | null;
   is_generic_3d_fallback: boolean;
 
+  image_url?: string | null;
+  image_source_url?: string | null;
+  image_attribution?: string | null;
+  image_license?: string | null;
+
   provenance_summary: ProvenanceSummary;
 }
 

@@ -331,4 +331,46 @@ def test_geocode_upstream_network_error_returns_502(
 def test_geocode_endpoint_registered_in_openapi_with_voltpath_branding() -> None:
     schema = app.openapi()
     assert "/api/v1/geocode" in schema["paths"]
+    assert "/api/v1/geocode/reverse" in schema["paths"]
     assert "VoltPath AI" not in json.dumps(schema)
+
+
+def test_reverse_geocode_endpoint_caches_and_returns_attribution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = 0
+
+    def _reverse_handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        assert "/reverse" in request.url.path
+        return httpx.Response(
+            200,
+            json={
+                "place_id": "99001",
+                "lat": "12.9716",
+                "lon": "77.5946",
+                "display_name": "MG Road, Bengaluru, Karnataka, India",
+                "addresstype": "road",
+                "address": {
+                    "city": "Bengaluru",
+                    "state": "Karnataka",
+                    "country": "India",
+                },
+            },
+        )
+
+    _install_mock_nominatim_transport(monkeypatch, _reverse_handler)
+
+    with TestClient(app) as client:
+        res1 = client.get("/api/v1/geocode/reverse", params={"lat": 12.9716, "lon": 77.5946})
+        assert res1.status_code == 200
+        body1 = res1.json()
+        assert body1["cached"] is False
+        assert "OpenStreetMap" in body1["attribution"]
+        assert body1["results"][0]["display_name"] == "MG Road, Bengaluru, Karnataka, India"
+
+        res2 = client.get("/api/v1/geocode/reverse", params={"lat": 12.9716, "lon": 77.5946})
+        assert res2.status_code == 200
+        assert res2.json()["cached"] is True
+        assert calls == 1

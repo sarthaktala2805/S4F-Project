@@ -71,3 +71,32 @@ def geocode_location(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
         ) from exc
+
+
+@router.get(
+    "/reverse",
+    response_model=GeocodeResponse,
+    summary="Reverse-geocode coordinates using cached, rate-limited Nominatim proxy",
+)
+def reverse_geocode_location(
+    lat: float = Query(..., ge=-90.0, le=90.0, description="Latitude in decimal degrees"),
+    lon: float = Query(..., ge=-180.0, le=180.0, description="Longitude in decimal degrees"),
+    app_settings: Settings = Depends(get_settings),
+) -> GeocodeResponse:
+    """Proxy reverse geocoding through TTL cache and >=1 req/sec Nominatim rate limiter."""
+    try:
+        return geocoding_service.reverse_geocode_india_location(
+            lat,
+            lon,
+            settings=app_settings,
+        )
+    except GeocodingValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+    except GeocodingUpstreamError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc

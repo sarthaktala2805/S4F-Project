@@ -25,6 +25,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import EnergyAnalyticsPanel from "@/components/dashboard/EnergyAnalyticsPanel";
+import VehiclePhoto from "@/components/vehicles/VehiclePhoto";
 import { useAuth } from "@/context/AuthContext";
 import {
   addGarageVehicle,
@@ -1079,6 +1080,17 @@ export default function UserDashboardView() {
                   className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/70 p-4"
                 >
                   <div>
+                    <div className="mb-3">
+                      <VehiclePhoto
+                        make={item.vehicle.make}
+                        model={item.vehicle.model}
+                        imageUrl={item.vehicle.image_url}
+                        imageSourceUrl={item.vehicle.image_source_url}
+                        imageAttribution={item.vehicle.image_attribution}
+                        imageLicense={item.vehicle.image_license}
+                        compact
+                      />
+                    </div>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">

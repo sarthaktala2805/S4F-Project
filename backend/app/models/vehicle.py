@@ -82,6 +82,12 @@ class Vehicle(Base):
         server_default=sa.true(),
     )
 
+    # Authentic vehicle photograph metadata (nullable; never substituted with unrelated EV)
+    image_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    image_source_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    image_attribution: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    image_license: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

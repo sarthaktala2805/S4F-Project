@@ -450,6 +450,12 @@ class AdminSDGVerifyUpdate(BaseModel):
     verification_status: SDGVerificationStatus
 
 
+class AdminSDGCollaborationStatusUpdate(BaseModel):
+    """Admin moderation payload for updating an SDG 17 collaboration status."""
+
+    status: Literal["open", "in_progress", "closed"]
+
+
 class AdminMLActivateUpdate(BaseModel):
     """Admin activation toggle for a registered empirical ML model."""
 

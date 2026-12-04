@@ -5,7 +5,9 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
+  BookmarkPlus,
   Box,
+  CheckCircle2,
   ExternalLink,
   Flag,
   GitCompare,
@@ -13,6 +15,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import ReportIssueModal from "@/components/common/ReportIssueModal";
+import { useAuth } from "@/context/AuthContext";
+import { addGarageVehicle } from "@/lib/dashboardApi";
 import {
   ProvenanceBadge,
   ProvenanceSummaryStrip,
@@ -20,6 +24,7 @@ import {
   isSpecValueMissing,
   type SpecRawValue,
 } from "@/components/vehicles/ProvenanceBadge";
+import VehiclePhoto from "@/components/vehicles/VehiclePhoto";
 import { ApiError, fetchVehicleDetail } from "@/lib/vehiclesApi";
 import {
   SOURCE_TYPE_LABELS,
@@ -201,12 +206,16 @@ export interface VehicleDetailViewProps {
 }
 
 export default function VehicleDetailView({ vehicleId }: VehicleDetailViewProps) {
+  const { isAuthenticated, token } = useAuth();
   const [vehicle, setVehicle] = useState<VehicleDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [savingGarage, setSavingGarage] = useState(false);
+  const [savedToGarage, setSavedToGarage] = useState(false);
+  const [garageError, setGarageError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -390,7 +399,64 @@ export default function VehicleDetailView({ vehicleId }: VehicleDetailViewProps)
               <span className="font-semibold text-rose-200">Unavailable</span> — never invented.
             </p>
 
-            <div className="pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {isAuthenticated && token ? (
+                <button
+                  type="button"
+                  disabled={savingGarage}
+                  onClick={() => {
+                    if (!vehicle) return;
+                    setSavingGarage(true);
+                    setGarageError(null);
+                    void addGarageVehicle(token, {
+                      vehicle_id: vehicle.id,
+                      nickname: formatVehicleTitle(vehicle),
+                    })
+                      .then(() => {
+                        setSavedToGarage(true);
+                      })
+                      .catch((err: unknown) => {
+                        setGarageError(
+                          err instanceof ApiError
+                            ? err.detail
+                            : "Unable to save vehicle to garage."
+                        );
+                      })
+                      .finally(() => setSavingGarage(false));
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/25 disabled:opacity-60"
+                >
+                  {savedToGarage ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Saved to Garage</span>
+                    </>
+                  ) : (
+                    <>
+                      <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{savingGarage ? "Saving…" : "Save to Garage"}</span>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <Link
+                  href={`/auth?next=${encodeURIComponent(`/vehicles/${vehicle.id}`)}`}
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/20"
+                >
+                  <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sign in to Save to Garage</span>
+                </Link>
+              )}
+
+              {savedToGarage && (
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-1 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20"
+                >
+                  <span>View in Dashboard →</span>
+                </Link>
+              )}
+
               <button
                 type="button"
                 onClick={() => setReportModalOpen(true)}
@@ -400,14 +466,30 @@ export default function VehicleDetailView({ vehicleId }: VehicleDetailViewProps)
                 <span>Report Spec Correction</span>
               </button>
             </div>
+            {garageError && (
+              <p role="alert" className="text-xs text-rose-300">
+                {garageError}
+              </p>
+            )}
           </div>
 
-          <div className="rounded-2xl border border-slate-800/90 bg-slate-950/70 p-4">
+          <div className="space-y-4">
+            <VehiclePhoto
+              make={vehicle.make}
+              model={vehicle.model}
+              imageUrl={vehicle.image_url}
+              imageSourceUrl={vehicle.image_source_url}
+              imageAttribution={vehicle.image_attribution}
+              imageLicense={vehicle.image_license}
+              className="sm:w-80"
+            />
+            <div className="rounded-2xl border border-slate-800/90 bg-slate-950/70 p-4">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
               <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
               <span>Specification Provenance Summary</span>
             </div>
             <ProvenanceSummaryStrip summary={vehicle.provenance_summary} />
+          </div>
           </div>
         </div>
       </section>

@@ -3,6 +3,8 @@ import type {
   AlongRouteStationsRequest,
   AlongRouteStationsResponse,
   GeocodeResponse,
+  POICategory,
+  POIListResponse,
   RoutePlanRequest,
   RoutePlanResponse,
   StationListResponse,
@@ -185,6 +187,24 @@ export async function geocodeIndiaLocation(
   );
 }
 
+export async function reverseGeocodeIndiaLocation(
+  lat: number,
+  lon: number,
+  options: { signal?: AbortSignal } = {}
+): Promise<GeocodeResponse> {
+  const searchParams = new URLSearchParams();
+  searchParams.set("lat", lat.toFixed(6));
+  searchParams.set("lon", lon.toFixed(6));
+
+  return requestNavigationJson<GeocodeResponse>(
+    `/api/v1/geocode/reverse?${searchParams.toString()}`,
+    {
+      method: "GET",
+      signal: options.signal,
+    }
+  );
+}
+
 export async function planEvRoutes(
   payload: RoutePlanRequest,
   signal?: AbortSignal
@@ -218,6 +238,28 @@ export async function fetchStationsAlongRoute(
     {
       method: "POST",
       body: payload,
+      signal,
+    }
+  );
+}
+
+export async function fetchPoisInBbox(
+  bbox: string,
+  categories: POICategory[],
+  limit = 120,
+  signal?: AbortSignal
+): Promise<POIListResponse> {
+  const searchParams = new URLSearchParams();
+  searchParams.set("bbox", bbox);
+  if (categories.length > 0) {
+    searchParams.set("categories", categories.join(","));
+  }
+  searchParams.set("limit", String(limit));
+
+  return requestNavigationJson<POIListResponse>(
+    `/api/v1/pois?${searchParams.toString()}`,
+    {
+      method: "GET",
       signal,
     }
   );

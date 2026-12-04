@@ -15,6 +15,10 @@ export interface GarageVehicleBrief {
   claimed_range_km: number | null;
   supported_connectors: string[] | null;
   model_3d_category: VehicleCategory;
+  image_url?: string | null;
+  image_source_url?: string | null;
+  image_attribution?: string | null;
+  image_license?: string | null;
 }
 
 export interface UserVehicleItem {

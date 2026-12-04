@@ -157,6 +157,10 @@ class SeedVehicleEntry(BaseModel):
     model_3d_category: str
     model_3d_asset_url: str | None = Field(default=None, max_length=512)
     is_generic_3d_fallback: bool = True
+    image_url: str | None = Field(default=None, max_length=1024)
+    image_source_url: str | None = Field(default=None, max_length=1024)
+    image_attribution: str | None = Field(default=None, max_length=512)
+    image_license: str | None = Field(default=None, max_length=128)
 
     provenance: list[SeedProvenanceEntry]
 
@@ -411,6 +415,10 @@ def seed_ev_catalog(
                 model_3d_category=entry.model_3d_category,
                 model_3d_asset_url=entry.model_3d_asset_url,
                 is_generic_3d_fallback=entry.is_generic_3d_fallback,
+                image_url=entry.image_url,
+                image_source_url=entry.image_source_url,
+                image_attribution=entry.image_attribution,
+                image_license=entry.image_license,
             )
             for field_name in TRACKED_SPEC_FIELDS:
                 setattr(vehicle, field_name, getattr(entry, field_name))
@@ -423,6 +431,10 @@ def seed_ev_catalog(
             vehicle.model_3d_category = entry.model_3d_category
             vehicle.model_3d_asset_url = entry.model_3d_asset_url
             vehicle.is_generic_3d_fallback = entry.is_generic_3d_fallback
+            vehicle.image_url = entry.image_url
+            vehicle.image_source_url = entry.image_source_url
+            vehicle.image_attribution = entry.image_attribution
+            vehicle.image_license = entry.image_license
             updated_vehicles += 1
 
         existing_provenance = {

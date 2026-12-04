@@ -16,6 +16,17 @@ export type RoutingProviderName = "osrm" | "openrouteservice";
 
 export type MapViewMode = "2d" | "3d";
 
+export type MapStyleMode = "standard" | "satellite" | "terrain";
+
+export type MapPickMode = "none" | "origin" | "destination";
+
+export interface SelectedLocationPoint {
+  lat: number;
+  lon: number;
+  label: string;
+  isReverseGeocoded?: boolean;
+}
+
 export type NavigationMode = "preview" | "live_gps";
 
 export type StationProvenanceStatus =
@@ -238,3 +249,62 @@ export interface LiveTelemetryState {
   lat: number;
   lon: number;
 }
+
+export type POICategory =
+  | "hospital"
+  | "school"
+  | "restaurant"
+  | "hotel"
+  | "shopping"
+  | "fuel"
+  | "parking"
+  | "railway"
+  | "bus"
+  | "airport"
+  | "police"
+  | "bank_atm"
+  | "park_attraction";
+
+export interface POIItem {
+  id: string;
+  name: string;
+  category: POICategory;
+  lat: number;
+  lon: number;
+  address: string | null;
+  operator: string | null;
+  phone: string | null;
+  website: string | null;
+  opening_hours: string | null;
+  osm_type: string | null;
+  osm_id: number | null;
+}
+
+export interface POIListResponse {
+  items: POIItem[];
+  total: number;
+  cached: boolean;
+  zoom_required: boolean;
+  notice: string | null;
+  attribution: string;
+}
+
+export const POI_CATEGORY_META: ReadonlyArray<{
+  id: POICategory;
+  label: string;
+  color: string;
+}> = [
+  { id: "hospital", label: "Hospitals & Clinics", color: "#ef4444" },
+  { id: "school", label: "Schools & Colleges", color: "#f59e0b" },
+  { id: "restaurant", label: "Restaurants & Cafes", color: "#f97316" },
+  { id: "hotel", label: "Hotels", color: "#a855f7" },
+  { id: "shopping", label: "Shopping & Shops", color: "#ec4899" },
+  { id: "fuel", label: "Petrol Pumps", color: "#eab308" },
+  { id: "parking", label: "Parking", color: "#3b82f6" },
+  { id: "railway", label: "Railway Stations", color: "#6366f1" },
+  { id: "bus", label: "Bus Stops", color: "#14b8a6" },
+  { id: "airport", label: "Airports", color: "#0ea5e9" },
+  { id: "police", label: "Police Stations", color: "#1d4ed8" },
+  { id: "bank_atm", label: "ATMs & Banks", color: "#22c55e" },
+  { id: "park_attraction", label: "Parks & Attractions", color: "#10b981" },
+];

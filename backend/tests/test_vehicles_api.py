@@ -67,7 +67,7 @@ def test_list_vehicles_and_facets_across_all_categories(vehicles_api_env) -> Non
     assert payload["total"] >= 16
     assert payload["limit"] == 24
     assert payload["offset"] == 0
-    assert len(payload["items"]) == payload["total"]
+    assert len(payload["items"]) == min(payload["total"], payload["limit"])
 
     facets = payload["available_facets"]
     assert set(facets["categories"]) == set(VEHICLE_CATEGORIES)

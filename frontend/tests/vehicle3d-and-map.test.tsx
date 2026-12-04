@@ -5,14 +5,19 @@ import {
   buildCumulativeDistancesKm,
   buildIndiaMapStyle,
   computeBearingDegrees,
+  getAvailableMapStyles,
+  getMapStyleAttribution,
   haversineDistanceKm,
   INDIA_CORRIDOR_PRESETS,
   INDIA_DEFAULT_CENTER,
   INDIA_DEFAULT_ZOOM,
   interpolateAlongRoute,
+  OPENFREEMAP_ATTRIBUTION,
+  OPENFREEMAP_LIBERTY_STYLE_URL,
   OSM_ATTRIBUTION,
   OSM_TILE_POLICY_NOTICE,
   projectLiveGpsOntoRoute,
+  resolveIndiaMapStyle,
   VOLTPATH_3D_BUILDINGS_LAYER_ID,
 } from "@/lib/mapStyle";
 import {
@@ -245,6 +250,26 @@ describe("mapStyle: OSM attribution, 2D/3D fill-extrusion toggle, and style over
     expect(buildIndiaMapStyle("3d")).toBe(
       "https://tiles.voltpath.local/india-vector/style.json"
     );
+  });
+
+  it("uses OpenFreeMap Liberty vector style by default and keeps unconfigured Satellite/Terrain disabled", () => {
+    delete process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL;
+    delete process.env.NEXT_PUBLIC_SATELLITE_TILE_URL;
+    delete process.env.NEXT_PUBLIC_TERRAIN_STYLE_URL;
+    delete process.env.NEXT_PUBLIC_TERRAIN_TILE_URL;
+
+    expect(resolveIndiaMapStyle("3d", "standard")).toBe(
+      OPENFREEMAP_LIBERTY_STYLE_URL
+    );
+    expect(getMapStyleAttribution("standard", false)).toBe(
+      OPENFREEMAP_ATTRIBUTION
+    );
+    expect(getMapStyleAttribution("standard", true)).toBe(OSM_ATTRIBUTION);
+
+    const options = getAvailableMapStyles();
+    expect(options.find((o) => o.id === "standard")?.available).toBe(true);
+    expect(options.find((o) => o.id === "satellite")?.available).toBe(false);
+    expect(options.find((o) => o.id === "terrain")?.available).toBe(false);
   });
 });
 

@@ -19,6 +19,7 @@ import {
   formatSpecValue,
   isSpecValueMissing,
 } from "@/components/vehicles/ProvenanceBadge";
+import VehiclePhoto from "@/components/vehicles/VehiclePhoto";
 import { ApiError, fetchVehicles } from "@/lib/vehiclesApi";
 import {
   ALL_VEHICLE_CATEGORIES,
@@ -649,6 +650,14 @@ export default function VehicleExplorerView() {
                     }`}
                   >
                     <div className="space-y-4">
+                      <VehiclePhoto
+                        make={vehicle.make}
+                        model={vehicle.model}
+                        imageUrl={vehicle.image_url}
+                        imageSourceUrl={vehicle.image_source_url}
+                        imageAttribution={vehicle.image_attribution}
+                        imageLicense={vehicle.image_license}
+                      />
                       {/* Card Top Meta */}
                       <div className="flex items-start justify-between gap-3">
                         <div>

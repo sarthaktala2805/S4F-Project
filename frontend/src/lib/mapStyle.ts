@@ -1,10 +1,16 @@
-import type { StyleSpecification } from "maplibre-gl";
-import type { MapViewMode } from "@/types/navigation";
+import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
+import type { MapStyleMode, MapViewMode } from "@/types/navigation";
 
 export const OSM_ATTRIBUTION = "© OpenStreetMap contributors";
 
+export const OPENFREEMAP_LIBERTY_STYLE_URL =
+  "https://tiles.openfreemap.org/styles/liberty";
+
+export const OPENFREEMAP_ATTRIBUTION =
+  "OpenFreeMap • © OpenMapTiles • © OpenStreetMap contributors";
+
 export const OSM_TILE_POLICY_NOTICE =
-  "Development OSM raster tiles active; configure NEXT_PUBLIC_MAPLIBRE_STYLE_URL with a self-hosted or commercial tile style for production.";
+  "Standard vector map uses OpenFreeMap (OSM/OpenMapTiles) with automatic OSM raster fallback (or NEXT_PUBLIC_MAPLIBRE_STYLE_URL if configured); OSM POI coverage varies by region and missing POIs are not fabricated.";
 
 export const INDIA_DEFAULT_CENTER: [number, number] = [78.9629, 20.5937];
 export const INDIA_DEFAULT_ZOOM = 4.6;
@@ -284,6 +290,165 @@ function buildLandmarkGeoJson() {
 export function isUsingCustomMapStyleUrl(): boolean {
   const customUrl = process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL;
   return typeof customUrl === "string" && customUrl.trim().length > 0;
+}
+
+export interface MapStyleOption {
+  id: MapStyleMode;
+  label: string;
+  available: boolean;
+  attribution: string;
+  unavailableReason: string | null;
+}
+
+export function getAvailableMapStyles(): MapStyleOption[] {
+  const satelliteUrl = process.env.NEXT_PUBLIC_SATELLITE_TILE_URL?.trim();
+  const terrainUrl =
+    process.env.NEXT_PUBLIC_TERRAIN_STYLE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_TERRAIN_TILE_URL?.trim();
+
+  return [
+    {
+      id: "standard",
+      label: "Standard",
+      available: true,
+      attribution: isUsingCustomMapStyleUrl()
+        ? `Custom Vector Style • ${OSM_ATTRIBUTION}`
+        : OPENFREEMAP_ATTRIBUTION,
+      unavailableReason: null,
+    },
+    {
+      id: "satellite",
+      label: "Satellite",
+      available: Boolean(satelliteUrl),
+      attribution:
+        process.env.NEXT_PUBLIC_SATELLITE_ATTRIBUTION?.trim() ||
+        "Configured Satellite Imagery",
+      unavailableReason: satelliteUrl
+        ? null
+        : "Satellite requires NEXT_PUBLIC_SATELLITE_TILE_URL (no unverified imagery used).",
+    },
+    {
+      id: "terrain",
+      label: "Terrain",
+      available: Boolean(terrainUrl),
+      attribution:
+        process.env.NEXT_PUBLIC_TERRAIN_ATTRIBUTION?.trim() ||
+        `Configured Terrain • ${OSM_ATTRIBUTION}`,
+      unavailableReason: terrainUrl
+        ? null
+        : "Terrain requires NEXT_PUBLIC_TERRAIN_STYLE_URL or NEXT_PUBLIC_TERRAIN_TILE_URL.",
+    },
+  ];
+}
+
+export function getMapStyleAttribution(
+  styleMode: MapStyleMode,
+  usingFallbackRaster: boolean
+): string {
+  if (usingFallbackRaster) {
+    return OSM_ATTRIBUTION;
+  }
+  const option = getAvailableMapStyles().find((item) => item.id === styleMode);
+  return option?.attribution ?? OPENFREEMAP_ATTRIBUTION;
+}
+
+export function resolveIndiaMapStyle(
+  viewMode: MapViewMode,
+  styleMode: MapStyleMode = "standard"
+): StyleSpecification | string {
+  if (styleMode === "satellite") {
+    const satelliteUrl = process.env.NEXT_PUBLIC_SATELLITE_TILE_URL?.trim();
+    if (satelliteUrl) {
+      const satAttr =
+        process.env.NEXT_PUBLIC_SATELLITE_ATTRIBUTION?.trim() ||
+        "Configured Satellite Imagery";
+      return {
+        version: 8,
+        name: "VoltPath Satellite",
+        sources: {
+          satellite: {
+            type: "raster",
+            tiles: [satelliteUrl],
+            tileSize: 256,
+            attribution: satAttr,
+            maxzoom: 19,
+          },
+        },
+        layers: [
+          {
+            id: "satellite-base",
+            type: "raster",
+            source: "satellite",
+          },
+        ],
+      };
+    }
+  }
+
+  if (styleMode === "terrain") {
+    const terrainStyleUrl = process.env.NEXT_PUBLIC_TERRAIN_STYLE_URL?.trim();
+    if (terrainStyleUrl) {
+      return terrainStyleUrl;
+    }
+    const terrainTileUrl = process.env.NEXT_PUBLIC_TERRAIN_TILE_URL?.trim();
+    if (terrainTileUrl) {
+      const terrainAttr =
+        process.env.NEXT_PUBLIC_TERRAIN_ATTRIBUTION?.trim() ||
+        `Configured Terrain • ${OSM_ATTRIBUTION}`;
+      return {
+        version: 8,
+        name: "VoltPath Terrain",
+        sources: {
+          terrain: {
+            type: "raster",
+            tiles: [terrainTileUrl],
+            tileSize: 256,
+            attribution: terrainAttr,
+            maxzoom: 17,
+          },
+        },
+        layers: [
+          {
+            id: "terrain-base",
+            type: "raster",
+            source: "terrain",
+          },
+        ],
+      };
+    }
+  }
+
+  const customStyleUrl = process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL?.trim();
+  if (customStyleUrl) {
+    return customStyleUrl;
+  }
+
+  return OPENFREEMAP_LIBERTY_STYLE_URL;
+}
+
+export function applyVector3DBuildingsAndZoomRules(
+  map: MapLibreMap,
+  viewMode: MapViewMode
+): void {
+  try {
+    const targetVisibility = viewMode === "3d" ? "visible" : "none";
+    const style = typeof map.getStyle === "function" ? map.getStyle() : null;
+    const layers = style?.layers ?? [];
+    for (const layer of layers) {
+      if (layer.type === "fill-extrusion" && map.getLayer(layer.id)) {
+        map.setLayoutProperty(layer.id, "visibility", targetVisibility);
+      }
+    }
+    if (map.getLayer(VOLTPATH_3D_BUILDINGS_LAYER_ID)) {
+      map.setLayoutProperty(
+        VOLTPATH_3D_BUILDINGS_LAYER_ID,
+        "visibility",
+        targetVisibility
+      );
+    }
+  } catch {
+    // Ignore transient style-loading errors during transitions
+  }
 }
 
 export function buildIndiaMapStyle(

@@ -5,9 +5,13 @@ import {
   AlertTriangle,
   BatteryCharging,
   Compass,
+  Flag,
+  Layers,
   MapPin,
   Navigation,
+  RotateCcw,
   ShieldAlert,
+  Trash2,
   X,
 } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -18,21 +22,29 @@ import type {
   Popup,
 } from "maplibre-gl";
 import {
+  applyVector3DBuildingsAndZoomRules,
   buildIndiaMapStyle,
+  getAvailableMapStyles,
+  getMapStyleAttribution,
   INDIA_DEFAULT_CENTER,
   INDIA_DEFAULT_ZOOM,
-  isUsingCustomMapStyleUrl,
   OSM_ATTRIBUTION,
   OSM_TILE_POLICY_NOTICE,
+  resolveIndiaMapStyle,
   VOLTPATH_3D_BUILDINGS_LAYER_ID,
 } from "@/lib/mapStyle";
 import type { ThreeVehicleLayerController } from "@/lib/threeVehicleLayer";
-import type {
-  ChargingStation,
-  ChargingStopRecommendation,
-  MapViewMode,
-  RouteOption,
-  RouteStrategy,
+import {
+  POI_CATEGORY_META,
+  type ChargingStation,
+  type ChargingStopRecommendation,
+  type MapPickMode,
+  type MapStyleMode,
+  type MapViewMode,
+  type POIItem,
+  type RouteOption,
+  type RouteStrategy,
+  type SelectedLocationPoint,
 } from "@/types/navigation";
 import type { VehicleCategory } from "@/types/vehicle";
 
@@ -44,6 +56,9 @@ export interface VehiclePose {
 
 export interface IndiaMapCanvasProps {
   viewMode: MapViewMode;
+  styleMode?: MapStyleMode;
+  onStyleModeChange?: (mode: MapStyleMode) => void;
+  onViewModeChange?: (mode: MapViewMode) => void;
   routes: RouteOption[];
   selectedStrategy: RouteStrategy;
   stations: ChargingStation[];
@@ -52,6 +67,19 @@ export interface IndiaMapCanvasProps {
   vehicleCategory: VehicleCategory;
   vehicleAssetUrl: string | null;
   followVehicle: boolean;
+  mapPickMode?: MapPickMode;
+  onMapPickModeChange?: (mode: MapPickMode) => void;
+  onMapPickCoordinate?: (lat: number, lon: number) => void;
+  originPoint?: SelectedLocationPoint | null;
+  destinationPoint?: SelectedLocationPoint | null;
+  onClearRoute?: () => void;
+  pois?: POIItem[];
+  showEvChargers?: boolean;
+  show3dBuildings?: boolean;
+  flyToTarget?: { lat: number; lon: number; zoom?: number; nonce: number } | null;
+  onViewportChange?: (bbox: string, zoom: number) => void;
+  onSelectPoiAsOrigin?: (poi: POIItem) => void;
+  onSelectPoiAsDestination?: (poi: POIItem) => void;
   onSelectStation?: (station: ChargingStation) => void;
   onMapReady?: () => void;
 }
@@ -65,6 +93,43 @@ const ALT_ROUTES_LAYER_ID = "voltpath-routes-alt-line";
 const ACTIVE_ROUTE_SOURCE_ID = "voltpath-routes-active";
 const ACTIVE_ROUTE_GLOW_LAYER_ID = "voltpath-routes-active-glow";
 const ACTIVE_ROUTE_LINE_LAYER_ID = "voltpath-routes-active-line";
+const POIS_SOURCE_ID = "voltpath-pois";
+const POIS_CLUSTER_LAYER_ID = "voltpath-poi-clusters";
+const POIS_CLUSTER_COUNT_LAYER_ID = "voltpath-poi-cluster-count";
+const POIS_POINT_LAYER_ID = "voltpath-poi-points";
+const POIS_LABEL_LAYER_ID = "voltpath-poi-labels";
+
+const POI_COLOR_MAP: Record<string, string> = Object.fromEntries(
+  POI_CATEGORY_META.map((m) => [m.id, m.color])
+);
+
+function buildPoisGeoJson(pois: POIItem[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: pois
+      .filter((p) => Number.isFinite(p.lon) && Number.isFinite(p.lat))
+      .map((p) => ({
+        type: "Feature" as const,
+        properties: {
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          color: POI_COLOR_MAP[p.category] ?? "#38bdf8",
+          address: p.address ?? "",
+          operator: p.operator ?? "",
+          phone: p.phone ?? "",
+          website: p.website ?? "",
+          opening_hours: p.opening_hours ?? "",
+          lat: p.lat,
+          lon: p.lon,
+        },
+        geometry: {
+          type: "Point" as const,
+          coordinates: [p.lon, p.lat],
+        },
+      })),
+  };
+}
 
 function isWebGLSupported(): boolean {
   if (typeof document === "undefined") {
@@ -246,6 +311,9 @@ function build2DFallbackSvgPaths(
 
 export default function IndiaMapCanvas({
   viewMode,
+  styleMode = "standard",
+  onStyleModeChange,
+  onViewModeChange,
   routes,
   selectedStrategy,
   stations,
@@ -254,40 +322,73 @@ export default function IndiaMapCanvas({
   vehicleCategory,
   vehicleAssetUrl,
   followVehicle,
+  mapPickMode = "none",
+  onMapPickModeChange,
+  onMapPickCoordinate,
+  originPoint = null,
+  destinationPoint = null,
+  onClearRoute,
+  pois = [],
+  showEvChargers = true,
+  show3dBuildings = true,
+  flyToTarget = null,
+  onViewportChange,
+  onSelectPoiAsOrigin,
+  onSelectPoiAsDestination,
   onSelectStation,
   onMapReady,
 }: IndiaMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const maplibreRef = useRef<typeof import("maplibre-gl") | null>(null);
+  const threeLayerModRef = useRef<typeof import("@/lib/threeVehicleLayer") | null>(null);
   const vehicleLayerRef = useRef<ThreeVehicleLayerController | null>(null);
   const markersRef = useRef<Marker[]>([]);
+  const routeEndpointMarkersRef = useRef<Marker[]>([]);
   const popupsRef = useRef<Popup[]>([]);
   const mapLoadedRef = useRef(false);
+  const fallbackAppliedRef = useRef(false);
   const fittedSignatureRef = useRef<string>("");
 
   const latestViewModeRef = useRef(viewMode);
+  const latestStyleModeRef = useRef(styleMode);
   const latestRoutesRef = useRef(routes);
   const latestSelectedStrategyRef = useRef(selectedStrategy);
   const latestVehiclePoseRef = useRef(vehiclePose);
   const latestVehicleCategoryRef = useRef(vehicleCategory);
   const latestVehicleAssetUrlRef = useRef(vehicleAssetUrl);
+  const latestMapPickModeRef = useRef(mapPickMode);
+  const latestOnMapPickCoordinateRef = useRef(onMapPickCoordinate);
+  const latestOnViewportChangeRef = useRef(onViewportChange);
+  const latestPoisRef = useRef(pois);
+  const latestShow3dBuildingsRef = useRef(show3dBuildings);
   const latestOnSelectStationRef = useRef(onSelectStation);
   const latestOnMapReadyRef = useRef(onMapReady);
 
   latestViewModeRef.current = viewMode;
+  latestStyleModeRef.current = styleMode;
   latestRoutesRef.current = routes;
   latestSelectedStrategyRef.current = selectedStrategy;
   latestVehiclePoseRef.current = vehiclePose;
   latestVehicleCategoryRef.current = vehicleCategory;
   latestVehicleAssetUrlRef.current = vehicleAssetUrl;
+  latestMapPickModeRef.current = mapPickMode;
+  latestOnMapPickCoordinateRef.current = onMapPickCoordinate;
+  latestOnViewportChangeRef.current = onViewportChange;
+  latestPoisRef.current = pois;
+  latestShow3dBuildingsRef.current = show3dBuildings;
   latestOnSelectStationRef.current = onSelectStation;
   latestOnMapReadyRef.current = onMapReady;
 
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [mapReady, setMapReady] = useState(false);
+  const [usingFallbackRaster, setUsingFallbackRaster] = useState(false);
+  const [cameraPitch, setCameraPitch] = useState<number>(viewMode === "3d" ? 60 : 0);
+  const [cameraBearing, setCameraBearing] = useState<number>(0);
+  const [cameraZoom, setCameraZoom] = useState<number>(INDIA_DEFAULT_ZOOM);
   const [inspectedStation, setInspectedStation] =
     useState<ChargingStation | null>(null);
+  const [inspectedPoi, setInspectedPoi] = useState<POIItem | null>(null);
 
   const activeRoute = useMemo(
     () =>
@@ -315,8 +416,188 @@ export default function IndiaMapCanvas({
     return Array.from(byId.values());
   }, [recommendedStops, stations]);
 
-  const usingCustomStyle = isUsingCustomMapStyleUrl();
+  const styleOptions = useMemo(() => getAvailableMapStyles(), []);
+  const activeStyleAttribution = getMapStyleAttribution(
+    styleMode,
+    usingFallbackRaster
+  );
   const routeAttribution = activeRoute?.attribution?.trim() || null;
+
+  function ensureCustomMapLayers(map: MapLibreMap) {
+    const threeLayerMod = threeLayerModRef.current;
+    const currentRoutes = latestRoutesRef.current;
+    const currentStrategy = latestSelectedStrategyRef.current;
+
+    if (!map.getSource(ALT_ROUTES_SOURCE_ID)) {
+      map.addSource(ALT_ROUTES_SOURCE_ID, {
+        type: "geojson",
+        data: buildRoutesGeoJson(currentRoutes, currentStrategy, false),
+      });
+    }
+    if (!map.getLayer(ALT_ROUTES_LAYER_ID)) {
+      map.addLayer({
+        id: ALT_ROUTES_LAYER_ID,
+        type: "line",
+        source: ALT_ROUTES_SOURCE_ID,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": "#64748b",
+          "line-width": 4,
+          "line-opacity": 0.65,
+          "line-dasharray": [2, 1.5],
+        },
+      });
+    }
+
+    if (!map.getSource(ACTIVE_ROUTE_SOURCE_ID)) {
+      map.addSource(ACTIVE_ROUTE_SOURCE_ID, {
+        type: "geojson",
+        data: buildRoutesGeoJson(currentRoutes, currentStrategy, true),
+      });
+    }
+    if (!map.getLayer(ACTIVE_ROUTE_GLOW_LAYER_ID)) {
+      map.addLayer({
+        id: ACTIVE_ROUTE_GLOW_LAYER_ID,
+        type: "line",
+        source: ACTIVE_ROUTE_SOURCE_ID,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": "#06b6d4",
+          "line-width": 10,
+          "line-opacity": 0.25,
+        },
+      });
+    }
+    if (!map.getLayer(ACTIVE_ROUTE_LINE_LAYER_ID)) {
+      map.addLayer({
+        id: ACTIVE_ROUTE_LINE_LAYER_ID,
+        type: "line",
+        source: ACTIVE_ROUTE_SOURCE_ID,
+        layout: {
+          "line-join": "round",
+          "line-cap": "round",
+        },
+        paint: {
+          "line-color": "#22d3ee",
+          "line-width": 5,
+          "line-opacity": 0.96,
+        },
+      });
+    }
+
+    if (!map.getSource(POIS_SOURCE_ID)) {
+      map.addSource(POIS_SOURCE_ID, {
+        type: "geojson",
+        data: buildPoisGeoJson(latestPoisRef.current),
+        cluster: true,
+        clusterMaxZoom: 14,
+        clusterRadius: 44,
+      });
+    }
+    if (!map.getLayer(POIS_CLUSTER_LAYER_ID)) {
+      map.addLayer({
+        id: POIS_CLUSTER_LAYER_ID,
+        type: "circle",
+        source: POIS_SOURCE_ID,
+        filter: ["has", "point_count"],
+        paint: {
+          "circle-color": [
+            "step",
+            ["get", "point_count"],
+            "#0891b2",
+            15,
+            "#0284c7",
+            40,
+            "#7c3aed",
+          ],
+          "circle-radius": ["step", ["get", "point_count"], 15, 15, 20, 40, 25],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#e0f2fe",
+        },
+      });
+    }
+    if (!map.getLayer(POIS_CLUSTER_COUNT_LAYER_ID)) {
+      map.addLayer({
+        id: POIS_CLUSTER_COUNT_LAYER_ID,
+        type: "symbol",
+        source: POIS_SOURCE_ID,
+        filter: ["has", "point_count"],
+        layout: {
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-size": 11,
+        },
+        paint: {
+          "text-color": "#ffffff",
+        },
+      });
+    }
+    if (!map.getLayer(POIS_POINT_LAYER_ID)) {
+      map.addLayer({
+        id: POIS_POINT_LAYER_ID,
+        type: "circle",
+        source: POIS_SOURCE_ID,
+        filter: ["!", ["has", "point_count"]],
+        paint: {
+          "circle-color": ["get", "color"],
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 15, 7],
+          "circle-stroke-width": 1.5,
+          "circle-stroke-color": "#ffffff",
+        },
+      });
+    }
+    if (!map.getLayer(POIS_LABEL_LAYER_ID)) {
+      map.addLayer({
+        id: POIS_LABEL_LAYER_ID,
+        type: "symbol",
+        source: POIS_SOURCE_ID,
+        minzoom: 14,
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          "text-field": ["get", "name"],
+          "text-size": 11,
+          "text-offset": [0, 1.2],
+          "text-anchor": "top",
+          "text-optional": true,
+        },
+        paint: {
+          "text-color": "#0f172a",
+          "text-halo-color": "#ffffff",
+          "text-halo-width": 1.5,
+        },
+      });
+    }
+
+    if (
+      threeLayerMod &&
+      (!vehicleLayerRef.current ||
+        !map.getLayer(threeLayerMod.VOLTPATH_3D_VEHICLE_LAYER_ID))
+    ) {
+      const poseNow = latestVehiclePoseRef.current;
+      const threeLayer = threeLayerMod.createThreeVehicleLayer({
+        id: threeLayerMod.VOLTPATH_3D_VEHICLE_LAYER_ID,
+        initialLngLat: poseNow
+          ? [poseNow.lon, poseNow.lat]
+          : INDIA_DEFAULT_CENTER,
+        initialBearingDeg: poseNow ? poseNow.bearingDeg : 0,
+        category: latestVehicleCategoryRef.current,
+        assetUrl: latestVehicleAssetUrlRef.current,
+        visible: Boolean(poseNow),
+      });
+      vehicleLayerRef.current = threeLayer;
+      map.addLayer(threeLayer);
+    }
+
+    applyVector3DBuildingsAndZoomRules(
+      map,
+      latestShow3dBuildingsRef.current ? latestViewModeRef.current : "2d"
+    );
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -342,22 +623,30 @@ export default function IndiaMapCanvas({
           return;
         }
 
+        threeLayerModRef.current = threeLayerMod;
         const typedModule = rawMapLibre as MapLibreModule;
         const maplibregl = typedModule.default ?? typedModule;
+        if (typeof maplibregl.setWorkerUrl === "function") {
+          maplibregl.setWorkerUrl("/workers/maplibre-gl-worker.mjs");
+        }
         maplibreRef.current = maplibregl;
 
         const initialMode = latestViewModeRef.current;
         const initialPose = latestVehiclePoseRef.current;
-        const style = buildIndiaMapStyle(initialMode);
+        const style = resolveIndiaMapStyle(initialMode, latestStyleModeRef.current);
+        const startCenter: [number, number] = originPoint
+          ? [originPoint.lon, originPoint.lat]
+          : [77.5946, 12.9716];
 
         const map = new maplibregl.Map({
           container: containerRef.current,
           style,
-          center: INDIA_DEFAULT_CENTER,
-          zoom: INDIA_DEFAULT_ZOOM,
+          center: startCenter,
+          zoom: 13.8,
           pitch: initialMode === "3d" ? 60 : 0,
+          maxPitch: initialMode === "3d" ? 75 : 0,
           bearing:
-            initialMode === "3d" ? (initialPose?.bearingDeg ?? -17) : 0,
+            initialMode === "3d" ? (initialPose?.bearingDeg ?? 0) : 0,
           attributionControl: false,
         });
 
@@ -372,91 +661,137 @@ export default function IndiaMapCanvas({
           "top-right"
         );
 
+        map.on("pitch", () => {
+          if (!cancelled && typeof map.getPitch === "function") {
+            setCameraPitch(map.getPitch());
+          }
+        });
+        map.on("rotate", () => {
+          if (!cancelled && typeof map.getBearing === "function") {
+            setCameraBearing(map.getBearing());
+          }
+        });
+        map.on("zoom", () => {
+          if (!cancelled && typeof map.getZoom === "function") {
+            setCameraZoom(map.getZoom());
+          }
+        });
+        map.on("moveend", () => {
+          if (
+            !cancelled &&
+            typeof map.getBounds === "function" &&
+            typeof map.getZoom === "function"
+          ) {
+            const b = map.getBounds();
+            const bboxStr = `${b.getWest().toFixed(5)},${b.getSouth().toFixed(5)},${b.getEast().toFixed(5)},${b.getNorth().toFixed(5)}`;
+            const z = map.getZoom();
+            setCameraZoom(z);
+            latestOnViewportChangeRef.current?.(bboxStr, z);
+          }
+        });
+
+        map.on("click", (event) => {
+          if (latestMapPickModeRef.current !== "none") {
+            latestOnMapPickCoordinateRef.current?.(
+              event.lngLat.lat,
+              event.lngLat.lng
+            );
+            return;
+          }
+          if (typeof map.queryRenderedFeatures === "function") {
+            const clusterHits = map.getLayer(POIS_CLUSTER_LAYER_ID)
+              ? map.queryRenderedFeatures(event.point, {
+                  layers: [POIS_CLUSTER_LAYER_ID],
+                })
+              : [];
+            if (clusterHits.length > 0) {
+              const clusterId = clusterHits[0].properties?.cluster_id;
+              const src = map.getSource(POIS_SOURCE_ID) as
+                | (GeoJSONSource & {
+                    getClusterExpansionZoom?: (id: number) => Promise<number>;
+                  })
+                | undefined;
+              const coords = (clusterHits[0].geometry as { coordinates?: [number, number] })
+                ?.coordinates;
+              if (src && typeof src.getClusterExpansionZoom === "function" && coords) {
+                void src.getClusterExpansionZoom(clusterId).then((zoom) => {
+                  map.easeTo({ center: coords, zoom, duration: 400 });
+                });
+              }
+              return;
+            }
+            const poiHits = map.getLayer(POIS_POINT_LAYER_ID)
+              ? map.queryRenderedFeatures(event.point, {
+                  layers: [POIS_POINT_LAYER_ID],
+                })
+              : [];
+            if (poiHits.length > 0) {
+              const props = poiHits[0].properties ?? {};
+              setInspectedStation(null);
+              setInspectedPoi({
+                id: String(props.id ?? ""),
+                name: String(props.name ?? "Place"),
+                category: (props.category ?? "park_attraction") as POIItem["category"],
+                lat: Number(props.lat),
+                lon: Number(props.lon),
+                address: props.address ? String(props.address) : null,
+                operator: props.operator ? String(props.operator) : null,
+                phone: props.phone ? String(props.phone) : null,
+                website: props.website ? String(props.website) : null,
+                opening_hours: props.opening_hours ? String(props.opening_hours) : null,
+                osm_type: null,
+                osm_id: null,
+              });
+            }
+          }
+        });
+
+        map.on("error", () => {
+          if (
+            !cancelled &&
+            !mapLoadedRef.current &&
+            !fallbackAppliedRef.current
+          ) {
+            fallbackAppliedRef.current = true;
+            setUsingFallbackRaster(true);
+            map.setStyle(buildIndiaMapStyle(latestViewModeRef.current));
+          }
+        });
+
+        map.on("style.load", () => {
+          if (cancelled || mapRef.current !== map || !mapLoadedRef.current) {
+            return;
+          }
+          ensureCustomMapLayers(map);
+        });
+
         map.on("load", () => {
           if (cancelled || mapRef.current !== map) {
             return;
           }
 
           mapLoadedRef.current = true;
-
-          const currentRoutes = latestRoutesRef.current;
-          const currentStrategy = latestSelectedStrategyRef.current;
-
-          map.addSource(ALT_ROUTES_SOURCE_ID, {
-            type: "geojson",
-            data: buildRoutesGeoJson(currentRoutes, currentStrategy, false),
-          });
-          map.addLayer({
-            id: ALT_ROUTES_LAYER_ID,
-            type: "line",
-            source: ALT_ROUTES_SOURCE_ID,
-            layout: {
-              "line-join": "round",
-              "line-cap": "round",
-            },
-            paint: {
-              "line-color": "#64748b",
-              "line-width": 4,
-              "line-opacity": 0.65,
-              "line-dasharray": [2, 1.5],
-            },
-          });
-
-          map.addSource(ACTIVE_ROUTE_SOURCE_ID, {
-            type: "geojson",
-            data: buildRoutesGeoJson(currentRoutes, currentStrategy, true),
-          });
-          map.addLayer({
-            id: ACTIVE_ROUTE_GLOW_LAYER_ID,
-            type: "line",
-            source: ACTIVE_ROUTE_SOURCE_ID,
-            layout: {
-              "line-join": "round",
-              "line-cap": "round",
-            },
-            paint: {
-              "line-color": "#06b6d4",
-              "line-width": 10,
-              "line-opacity": 0.25,
-            },
-          });
-          map.addLayer({
-            id: ACTIVE_ROUTE_LINE_LAYER_ID,
-            type: "line",
-            source: ACTIVE_ROUTE_SOURCE_ID,
-            layout: {
-              "line-join": "round",
-              "line-cap": "round",
-            },
-            paint: {
-              "line-color": "#22d3ee",
-              "line-width": 5,
-              "line-opacity": 0.96,
-            },
-          });
-
-          const poseNow = latestVehiclePoseRef.current;
-          const threeLayer = threeLayerMod.createThreeVehicleLayer({
-            id: threeLayerMod.VOLTPATH_3D_VEHICLE_LAYER_ID,
-            initialLngLat: poseNow
-              ? [poseNow.lon, poseNow.lat]
-              : INDIA_DEFAULT_CENTER,
-            initialBearingDeg: poseNow ? poseNow.bearingDeg : 0,
-            category: latestVehicleCategoryRef.current,
-            assetUrl: latestVehicleAssetUrlRef.current,
-            visible: Boolean(poseNow),
-          });
-          vehicleLayerRef.current = threeLayer;
-          map.addLayer(threeLayer);
-
-          if (map.getLayer(VOLTPATH_3D_BUILDINGS_LAYER_ID)) {
-            map.setLayoutProperty(
-              VOLTPATH_3D_BUILDINGS_LAYER_ID,
-              "visibility",
-              latestViewModeRef.current === "3d" ? "visible" : "none"
-            );
+          ensureCustomMapLayers(map);
+          setCameraPitch(
+            typeof map.getPitch === "function"
+              ? map.getPitch()
+              : latestViewModeRef.current === "3d"
+              ? 60
+              : 0
+          );
+          setCameraBearing(
+            typeof map.getBearing === "function" ? map.getBearing() : 0
+          );
+          if (
+            typeof map.getBounds === "function" &&
+            typeof map.getZoom === "function"
+          ) {
+            const b = map.getBounds();
+            const bboxStr = `${b.getWest().toFixed(5)},${b.getSouth().toFixed(5)},${b.getEast().toFixed(5)},${b.getNorth().toFixed(5)}`;
+            const z = map.getZoom();
+            setCameraZoom(z);
+            latestOnViewportChangeRef.current?.(bboxStr, z);
           }
-
           setMapReady(true);
           latestOnMapReadyRef.current?.();
         });
@@ -480,6 +815,10 @@ export default function IndiaMapCanvas({
         marker.remove();
       }
       markersRef.current = [];
+      for (const marker of routeEndpointMarkersRef.current) {
+        marker.remove();
+      }
+      routeEndpointMarkersRef.current = [];
       vehicleLayerRef.current = null;
       if (mapRef.current) {
         mapRef.current.remove();
@@ -487,6 +826,37 @@ export default function IndiaMapCanvas({
       }
     };
   }, []);
+
+  // Update map cursor when pick mode changes.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || typeof map.getCanvas !== "function") {
+      return;
+    }
+    const canvas = map.getCanvas();
+    if (canvas) {
+      canvas.style.cursor = mapPickMode !== "none" ? "crosshair" : "";
+    }
+  }, [mapPickMode, mapReady]);
+
+  // Switch map style cleanly when user changes Standard/Satellite/Terrain.
+  const previousStyleModeRef = useRef<MapStyleMode>(styleMode);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (
+      !map ||
+      !mapLoadedRef.current ||
+      !mapReady ||
+      previousStyleModeRef.current === styleMode
+    ) {
+      previousStyleModeRef.current = styleMode;
+      return;
+    }
+    previousStyleModeRef.current = styleMode;
+    fallbackAppliedRef.current = false;
+    setUsingFallbackRaster(false);
+    map.setStyle(resolveIndiaMapStyle(latestViewModeRef.current, styleMode));
+  }, [styleMode, mapReady]);
 
   // Sync routes & active strategy GeoJSON sources without recreating the map.
   useEffect(() => {
@@ -541,30 +911,133 @@ export default function IndiaMapCanvas({
     }
   }, [routes, selectedStrategy, activeRoute, mapReady]);
 
-  // Sync 2D / 3D pitch, bearing, and 3D buildings layer visibility.
+  // Sync 2D / 3D pitch, maxPitch, bearing, and 3D buildings layer visibility.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoadedRef.current || !mapReady) {
       return;
     }
 
-    if (map.getLayer(VOLTPATH_3D_BUILDINGS_LAYER_ID)) {
-      map.setLayoutProperty(
-        VOLTPATH_3D_BUILDINGS_LAYER_ID,
-        "visibility",
-        viewMode === "3d" ? "visible" : "none"
-      );
+    applyVector3DBuildingsAndZoomRules(map, viewMode);
+    if (typeof map.setMaxPitch === "function") {
+      map.setMaxPitch(viewMode === "3d" ? 75 : 0);
     }
 
+    const currentPitch =
+      typeof map.getPitch === "function" ? map.getPitch() : 0;
+    const currentBearing =
+      typeof map.getBearing === "function" ? map.getBearing() : 0;
+    const nextPitch = viewMode === "3d" ? Math.max(currentPitch, 60) : 0;
+    const nextBearing =
+      viewMode === "3d"
+        ? (latestVehiclePoseRef.current?.bearingDeg ?? currentBearing)
+        : 0;
+
+    setCameraPitch(nextPitch);
+    setCameraBearing(nextBearing);
+
     map.easeTo({
-      pitch: viewMode === "3d" ? 60 : 0,
-      bearing:
-        viewMode === "3d"
-          ? (latestVehiclePoseRef.current?.bearingDeg ?? -17)
-          : 0,
-      duration: 500,
+      pitch: nextPitch,
+      bearing: nextBearing,
+      duration: 450,
     });
   }, [viewMode, mapReady]);
+
+  // Sync Start (A) and Destination (B) markers on the map.
+  useEffect(() => {
+    const map = mapRef.current;
+    const maplibregl = maplibreRef.current;
+    if (!map || !maplibregl || !mapLoadedRef.current || !mapReady) {
+      return;
+    }
+
+    for (const marker of routeEndpointMarkersRef.current) {
+      marker.remove();
+    }
+    routeEndpointMarkersRef.current = [];
+
+    const addEndpointMarker = (
+      point: SelectedLocationPoint,
+      kind: "origin" | "destination"
+    ) => {
+      if (!Number.isFinite(point.lon) || !Number.isFinite(point.lat)) {
+        return;
+      }
+      const el = document.createElement("div");
+      el.setAttribute(
+        "aria-label",
+        kind === "origin"
+          ? `Starting point ${point.label}`
+          : `Destination ${point.label}`
+      );
+      el.className =
+        kind === "origin"
+          ? "flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-emerald-500 text-xs font-bold text-slate-950 shadow-lg"
+          : "flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-rose-500 text-xs font-bold text-white shadow-lg";
+      el.textContent = kind === "origin" ? "A" : "B";
+
+      const popupEl = document.createElement("div");
+      popupEl.className = "text-xs text-slate-900";
+      const titleEl = document.createElement("div");
+      titleEl.className = "font-semibold";
+      titleEl.textContent =
+        kind === "origin" ? "Starting Point (A)" : "Destination (B)";
+      const labelEl = document.createElement("div");
+      labelEl.className = "text-[11px] text-slate-700";
+      labelEl.textContent = point.label;
+      popupEl.appendChild(titleEl);
+      popupEl.appendChild(labelEl);
+
+      const popup = new maplibregl.Popup({ offset: 18 }).setDOMContent(popupEl);
+      const marker = new maplibregl.Marker({ element: el })
+        .setLngLat([point.lon, point.lat])
+        .setPopup(popup)
+        .addTo(map);
+      routeEndpointMarkersRef.current.push(marker);
+    };
+
+    if (originPoint) {
+      addEndpointMarker(originPoint, "origin");
+    }
+    if (destinationPoint) {
+      addEndpointMarker(destinationPoint, "destination");
+    }
+  }, [originPoint, destinationPoint, mapReady]);
+
+  // Sync clustered OpenStreetMap POIs GeoJSON source.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoadedRef.current || !mapReady) {
+      return;
+    }
+    const poiSource = map.getSource(POIS_SOURCE_ID) as GeoJSONSource | undefined;
+    poiSource?.setData(buildPoisGeoJson(pois));
+  }, [pois, mapReady]);
+
+  // Fly smoothly to searched or selected India location.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoadedRef.current || !mapReady || !flyToTarget) {
+      return;
+    }
+    map.flyTo({
+      center: [flyToTarget.lon, flyToTarget.lat],
+      zoom: flyToTarget.zoom ?? 14.5,
+      duration: 900,
+    });
+  }, [flyToTarget, mapReady]);
+
+  // Sync 3D buildings toggle independently.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoadedRef.current || !mapReady) {
+      return;
+    }
+    applyVector3DBuildingsAndZoomRules(
+      map,
+      show3dBuildings ? viewMode : "2d"
+    );
+  }, [show3dBuildings, viewMode, mapReady]);
 
   // Sync Three.js 3D vehicle category & optional GLB asset URL.
   useEffect(() => {
@@ -621,6 +1094,10 @@ export default function IndiaMapCanvas({
       marker.remove();
     }
     markersRef.current = [];
+
+    if (!showEvChargers) {
+      return;
+    }
 
     for (const station of mergedStations.slice(0, 120)) {
       if (
@@ -846,7 +1323,7 @@ export default function IndiaMapCanvas({
     <div
       data-testid="india-map-canvas"
       data-view-mode={viewMode}
-      className="relative h-[460px] w-full overflow-hidden rounded-2xl border border-slate-800/90 bg-[#050816] sm:h-[540px]"
+      className="relative h-[520px] w-full overflow-hidden rounded-2xl border border-slate-800/90 bg-[#050816] sm:h-[620px]"
     >
       <div
         ref={containerRef}
@@ -855,12 +1332,106 @@ export default function IndiaMapCanvas({
         aria-label="Interactive India EV navigation map"
       />
 
-      {/* Top-left live map mode & vehicle orientation badge */}
-      <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2">
+      {/* Top-left live map mode, style selector & interactive pick toolbar */}
+      <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-[#050816]/85 px-3 py-1 text-xs font-semibold text-cyan-200 backdrop-blur">
           <Compass className="h-3.5 w-3.5 text-cyan-300" />
-          <span>{viewMode === "3d" ? "3D Perspective (60° Pitch)" : "2D Overhead Map"}</span>
+          <span>
+            {viewMode === "3d"
+              ? `3D Perspective (${Math.round(cameraPitch)}° Pitch)`
+              : "2D Flat Overhead (0°)"}
+          </span>
         </span>
+
+        {onStyleModeChange && (
+          <div
+            role="group"
+            aria-label="Map style selector"
+            className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-[#050816]/90 p-0.5 text-[11px] backdrop-blur"
+          >
+            <Layers className="ml-2 h-3 w-3 text-slate-400" />
+            {styleOptions.map((opt) => {
+              const active = styleMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={!opt.available}
+                  title={opt.unavailableReason ?? opt.attribution}
+                  onClick={() => onStyleModeChange(opt.id)}
+                  className={`rounded-full px-2.5 py-0.5 font-medium transition-colors ${
+                    active
+                      ? "bg-cyan-500/20 text-cyan-200"
+                      : opt.available
+                      ? "text-slate-300 hover:bg-slate-800 hover:text-white"
+                      : "cursor-not-allowed text-slate-500"
+                  }`}
+                >
+                  {opt.label}
+                  {!opt.available ? " (N/A)" : ""}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {onMapPickModeChange && (
+          <div
+            role="group"
+            aria-label="Map route selection controls"
+            className="pointer-events-auto inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#050816]/90 p-1 text-[11px] backdrop-blur"
+          >
+            <button
+              type="button"
+              onClick={() =>
+                onMapPickModeChange(mapPickMode === "origin" ? "none" : "origin")
+              }
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors ${
+                mapPickMode === "origin"
+                  ? "bg-emerald-500 text-slate-950"
+                  : "text-emerald-300 hover:bg-emerald-500/15"
+              }`}
+            >
+              <MapPin className="h-3 w-3" />
+              <span>{mapPickMode === "origin" ? "Click Map: Start…" : "Pick Start"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onMapPickModeChange(
+                  mapPickMode === "destination" ? "none" : "destination"
+                )
+              }
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors ${
+                mapPickMode === "destination"
+                  ? "bg-rose-500 text-white"
+                  : "text-rose-300 hover:bg-rose-500/15"
+              }`}
+            >
+              <Flag className="h-3 w-3" />
+              <span>
+                {mapPickMode === "destination" ? "Click Map: Dest…" : "Pick Destination"}
+              </span>
+            </button>
+            {onClearRoute && (originPoint || destinationPoint || routes.length > 0) && (
+              <button
+                type="button"
+                onClick={onClearRoute}
+                aria-label="Clear selected route"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>Clear</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#050816]/85 px-2.5 py-1 text-[11px] font-mono text-slate-200 backdrop-blur">
+          z{cameraZoom.toFixed(1)}
+          {viewMode === "3d" && cameraZoom < 14 ? " (z14+ for 3D buildings)" : ""}
+        </span>
+
         {vehiclePose && (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#050816]/85 px-3 py-1 text-xs font-medium text-slate-200 backdrop-blur">
             <Navigation className="h-3.5 w-3.5 text-emerald-300" />
@@ -871,6 +1442,170 @@ export default function IndiaMapCanvas({
           </span>
         )}
       </div>
+
+      {/* Bottom-right interactive Compass, Pitch slider & Flat 2D reset */}
+      <div
+        data-testid="map-compass-pitch-controls"
+        className="pointer-events-auto absolute bottom-[4.75rem] right-3 z-10 flex flex-col gap-1.5 rounded-xl border border-slate-700/85 bg-[#050816]/90 p-2.5 text-[11px] text-slate-200 shadow-lg backdrop-blur"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            title="Reset North-Up orientation"
+            onClick={() => {
+              const map = mapRef.current;
+              if (map) {
+                map.easeTo({ bearing: 0, duration: 350 });
+                setCameraBearing(0);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-cyan-200 hover:border-cyan-400"
+          >
+            <Compass
+              className="h-3.5 w-3.5 text-cyan-300 transition-transform"
+              style={{ transform: `rotate(${-cameraBearing}deg)` }}
+            />
+            <span>North ({Math.round(cameraBearing)}°)</span>
+          </button>
+
+          <button
+            type="button"
+            title="Flat 2D Reset (0° pitch, 0° bearing)"
+            onClick={() => {
+              const map = mapRef.current;
+              if (map) {
+                if (typeof map.setMaxPitch === "function") {
+                  map.setMaxPitch(0);
+                }
+                map.easeTo({ pitch: 0, bearing: 0, duration: 350 });
+                setCameraPitch(0);
+                setCameraBearing(0);
+              }
+              onViewModeChange?.("2d");
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-slate-200 hover:border-cyan-400"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Flat 2D</span>
+          </button>
+          <button
+            type="button"
+            title="Reset zoom to All India"
+            onClick={() => {
+              const map = mapRef.current;
+              if (map) {
+                map.flyTo({ center: INDIA_DEFAULT_CENTER, zoom: INDIA_DEFAULT_ZOOM, duration: 650 });
+              }
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-slate-200 hover:border-cyan-400"
+          >
+            <span>India</span>
+          </button>
+        </div>
+
+        <label className="flex items-center gap-2 text-[10px] text-slate-400">
+          <span className="w-12 shrink-0">Pitch {Math.round(cameraPitch)}°</span>
+          <input
+            type="range"
+            min={0}
+            max={75}
+            step={1}
+            aria-label="Adjust map pitch"
+            value={Math.round(cameraPitch)}
+            onChange={(event) => {
+              const nextPitch = Number(event.target.value);
+              setCameraPitch(nextPitch);
+              const map = mapRef.current;
+              if (map) {
+                if (typeof map.setMaxPitch === "function") {
+                  map.setMaxPitch(nextPitch > 0 ? 75 : 0);
+                }
+                if (typeof map.setPitch === "function") {
+                  map.setPitch(nextPitch);
+                }
+              }
+              if (nextPitch > 0 && viewMode === "2d") {
+                onViewModeChange?.("3d");
+              } else if (nextPitch === 0 && viewMode === "3d") {
+                onViewModeChange?.("2d");
+              }
+            }}
+            className="h-1.5 w-24 accent-cyan-400"
+          />
+        </label>
+      </div>
+
+      {/* Selected OSM POI Place Details Panel */}
+      {inspectedPoi && (
+        <div
+          data-testid="map-poi-popup"
+          className="absolute right-3 top-14 z-20 w-72 rounded-xl border border-slate-700/90 bg-[#070c21]/95 p-3.5 text-xs shadow-2xl backdrop-blur"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="font-semibold text-slate-50">{inspectedPoi.name}</p>
+              <p className="text-[11px] capitalize text-cyan-300">
+                {POI_CATEGORY_META.find((m) => m.id === inspectedPoi.category)?.label ??
+                  inspectedPoi.category}{" "}
+                • OpenStreetMap
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Close place details"
+              onClick={() => setInspectedPoi(null)}
+              className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="mt-2.5 space-y-1 border-t border-slate-800 pt-2 text-[11px] text-slate-300">
+            <p className="font-mono text-slate-400">
+              {inspectedPoi.lat.toFixed(5)}, {inspectedPoi.lon.toFixed(5)}
+            </p>
+            {inspectedPoi.address && <p>Address: {inspectedPoi.address}</p>}
+            {inspectedPoi.operator && <p>Operator: {inspectedPoi.operator}</p>}
+            {inspectedPoi.opening_hours && <p>Hours: {inspectedPoi.opening_hours}</p>}
+            {inspectedPoi.phone && <p>Phone: {inspectedPoi.phone}</p>}
+            {inspectedPoi.website && (
+              <a
+                href={inspectedPoi.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-cyan-300 underline"
+              >
+                Website
+              </a>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-800 pt-2.5">
+            {onSelectPoiAsOrigin && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectPoiAsOrigin(inspectedPoi);
+                  setInspectedPoi(null);
+                }}
+                className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25"
+              >
+                Set Start
+              </button>
+            )}
+            {onSelectPoiAsDestination && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectPoiAsDestination(inspectedPoi);
+                  setInspectedPoi(null);
+                }}
+                className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25"
+              >
+                Directions
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Selected station quick popup card strictly separating static vs live status */}
       {inspectedStation && (
@@ -952,7 +1687,7 @@ export default function IndiaMapCanvas({
         className="pointer-events-auto absolute bottom-2 left-2 z-10 max-w-[calc(100%-1rem)] rounded-lg border border-slate-800/90 bg-[#050816]/90 px-2.5 py-1.5 text-[11px] text-slate-300 backdrop-blur"
       >
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-          <span className="font-medium text-slate-100">{OSM_ATTRIBUTION}</span>
+          <span className="font-medium text-slate-100">{activeStyleAttribution}</span>
           {routeAttribution && (
             <span className="text-slate-400">• {routeAttribution}</span>
           )}
@@ -960,11 +1695,12 @@ export default function IndiaMapCanvas({
             <span className="text-slate-400">• Open Charge Map (CC BY 4.0)</span>
           )}
         </div>
-        {!usingCustomStyle && (
-          <p className="mt-0.5 text-[10px] text-slate-400">
-            {OSM_TILE_POLICY_NOTICE}
-          </p>
-        )}
+        <p className="mt-0.5 text-[10px] text-slate-400">
+          {usingFallbackRaster
+            ? "OSM raster fallback active (vector style unavailable). "
+            : ""}
+          {OSM_TILE_POLICY_NOTICE}
+        </p>
       </div>
     </div>
   );

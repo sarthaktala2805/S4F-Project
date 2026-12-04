@@ -14,6 +14,7 @@ from app.schemas.admin import (
     AdminMLEvaluateRequest,
     AdminMLModelListResponse,
     AdminOverviewResponse,
+    AdminSDGCollaborationStatusUpdate,
     AdminSDGVerifyUpdate,
     AdminStationCreate,
     AdminStationUpdate,
@@ -26,7 +27,7 @@ from app.schemas.admin import (
 )
 from app.schemas.auth import UserResponse
 from app.schemas.predict import MLModelResponse
-from app.schemas.sdg import SDGPartnerResponse
+from app.schemas.sdg import SDGCollaborationResponse, SDGPartnerResponse
 from app.schemas.station import ChargingStationResponse
 from app.schemas.vehicle import VehicleDetailResponse
 from app.services.admin_service import (
@@ -34,15 +35,18 @@ from app.services.admin_service import (
     AdminValidationError,
     admin_create_station,
     admin_create_vehicle,
+    admin_delete_sdg_collaboration,
     admin_delete_station,
     admin_delete_vehicle,
     admin_evaluate_real_ved_model,
     admin_list_ml_models,
     admin_list_reports,
+    admin_list_sdg_collaborations,
     admin_list_sdg_partners,
     admin_list_users,
     admin_review_report,
     admin_set_ml_model_active,
+    admin_update_sdg_collaboration,
     admin_update_station,
     admin_update_user,
     admin_update_vehicle,
@@ -244,6 +248,55 @@ def verify_sdg_partner(
     """Moderate an SDG 17 partner profile's verification_status."""
     with _translate_admin_errors():
         return admin_verify_sdg_partner(db, partner_id, payload)
+
+
+@router.get(
+    "/sdg/collaborations",
+    response_model=list[SDGCollaborationResponse],
+    summary="List SDG 17 collaborations for admin moderation",
+)
+def list_sdg_collaborations(
+    status_filter: str | None = Query(
+        default=None,
+        alias="status",
+        description="Filter by status (open, in_progress, closed)",
+    ),
+    q: str | None = Query(default=None, description="Search collaborations"),
+    db: Session = Depends(get_db),
+) -> list[SDGCollaborationResponse]:
+    """List SDG 17 collaboration requests/initiatives for admin moderation."""
+    with _translate_admin_errors():
+        return admin_list_sdg_collaborations(db, status_filter=status_filter, q=q)
+
+
+@router.patch(
+    "/sdg/collaborations/{collab_id}",
+    response_model=SDGCollaborationResponse,
+    summary="Update SDG 17 collaboration status",
+)
+def update_sdg_collaboration(
+    collab_id: int,
+    payload: AdminSDGCollaborationStatusUpdate,
+    db: Session = Depends(get_db),
+) -> SDGCollaborationResponse:
+    """Update an SDG 17 collaboration status ('open', 'in_progress', 'closed')."""
+    with _translate_admin_errors():
+        return admin_update_sdg_collaboration(db, collab_id, payload)
+
+
+@router.delete(
+    "/sdg/collaborations/{collab_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete an SDG 17 collaboration initiative",
+)
+def delete_sdg_collaboration(
+    collab_id: int,
+    db: Session = Depends(get_db),
+) -> Response:
+    """Delete an SDG 17 collaboration initiative."""
+    with _translate_admin_errors():
+        admin_delete_sdg_collaboration(db, collab_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get(

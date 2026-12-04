@@ -19,7 +19,12 @@ from app.api.v1.vehicles import _to_vehicle_detail
 from app.models.dashboard import SavedRoute
 from app.models.ml_model import MLModel
 from app.models.report import REPORT_STATUSES, REPORT_TARGET_TYPES, Report
-from app.models.sdg import SDG_VERIFICATION_STATUSES, SDGCollaboration, SDGPartner
+from app.models.sdg import (
+    SDG_COLLAB_STATUSES,
+    SDG_VERIFICATION_STATUSES,
+    SDGCollaboration,
+    SDGPartner,
+)
 from app.models.station import ChargingStation
 from app.models.user import USER_ROLES, User
 from app.models.vehicle import PROVENANCE_STATUSES, Vehicle, VehicleSpecProvenance
@@ -28,6 +33,7 @@ from app.schemas.admin import (
     AdminMLModelListResponse,
     AdminOverviewResponse,
     AdminProvenanceUpsert,
+    AdminSDGCollaborationStatusUpdate,
     AdminSDGVerifyUpdate,
     AdminStationCreate,
     AdminStationUpdate,
@@ -41,11 +47,11 @@ from app.schemas.admin import (
 )
 from app.schemas.auth import UserResponse
 from app.schemas.predict import MLModelResponse
-from app.schemas.sdg import SDGPartnerResponse
+from app.schemas.sdg import SDGCollaborationResponse, SDGPartnerResponse
 from app.schemas.station import ChargingStationResponse
 from app.schemas.vehicle import VehicleDetailResponse
 from app.seeds.station_seed_loader import sync_station_connectors
-from app.services.sdg_service import _to_partner_response
+from app.services.sdg_service import _to_collaboration_response, _to_partner_response
 from app.services.station_finder import _to_station_response
 
 ADMIN_ML_POLICY_NOTICE = (
@@ -680,6 +686,67 @@ def admin_verify_sdg_partner(
     )
     assert refreshed is not None
     return _to_partner_response(refreshed)
+
+
+def admin_list_sdg_collaborations(
+    db: Session,
+    *,
+    status_filter: str | None = None,
+    q: str | None = None,
+) -> list[SDGCollaborationResponse]:
+    """List SDG 17 collaborations for admin moderation."""
+    normalized_status = _validate_enum_filter(
+        status_filter, SDG_COLLAB_STATUSES, "status"
+    )
+    stmt = select(SDGCollaboration).options(selectinload(SDGCollaboration.partner))
+    trimmed_q = q.strip() if q else ""
+    if trimmed_q:
+        like_pattern = _escape_like_pattern(trimmed_q)
+        stmt = stmt.where(
+            or_(
+                SDGCollaboration.title.ilike(like_pattern, escape="\\"),
+                SDGCollaboration.description.ilike(like_pattern, escape="\\"),
+                SDGCollaboration.city.ilike(like_pattern, escape="\\"),
+            )
+        )
+    if normalized_status is not None:
+        stmt = stmt.where(SDGCollaboration.status == normalized_status)
+    stmt = stmt.order_by(SDGCollaboration.created_at.desc(), SDGCollaboration.id.asc())
+    rows = db.scalars(stmt).all()
+    return [_to_collaboration_response(row) for row in rows]
+
+
+def admin_update_sdg_collaboration(
+    db: Session,
+    collab_id: int,
+    payload: AdminSDGCollaborationStatusUpdate,
+) -> SDGCollaborationResponse:
+    """Update an SDG 17 collaboration status ('open', 'in_progress', 'closed')."""
+    row = db.scalar(
+        select(SDGCollaboration)
+        .options(selectinload(SDGCollaboration.partner))
+        .where(SDGCollaboration.id == collab_id)
+    )
+    if row is None:
+        raise AdminNotFoundError(f"SDG collaboration with id={collab_id} was not found.")
+    row.status = payload.status
+    db.commit()
+    refreshed = db.scalar(
+        select(SDGCollaboration)
+        .options(selectinload(SDGCollaboration.partner))
+        .where(SDGCollaboration.id == collab_id)
+    )
+    assert refreshed is not None
+    return _to_collaboration_response(refreshed)
+
+
+def admin_delete_sdg_collaboration(db: Session, collab_id: int) -> None:
+    """Delete an SDG 17 collaboration initiative."""
+    row = db.get(SDGCollaboration, collab_id)
+    if row is None:
+        raise AdminNotFoundError(f"SDG collaboration with id={collab_id} was not found.")
+    db.delete(row)
+    db.commit()
 
 
 def admin_list_ml_models(db: Session) -> AdminMLModelListResponse:

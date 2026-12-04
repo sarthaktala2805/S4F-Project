@@ -31,15 +31,18 @@ import { useAuth } from "@/context/AuthContext";
 import {
   adminCreateStation,
   adminCreateVehicle,
+  adminDeleteSdgCollaboration,
   adminDeleteStation,
   adminDeleteVehicle,
   adminEvaluateMlModel,
   adminFetchMlModels,
   adminFetchReports,
+  adminFetchSdgCollaborations,
   adminFetchSdgPartners,
   adminFetchUsers,
   adminReviewReport,
   adminSetMlModelActive,
+  adminUpdateSdgCollaborationStatus,
   adminUpdateUser,
   adminVerifySdgPartner,
   fetchAdminOverview,
@@ -69,6 +72,8 @@ import {
   SDG_FOCUS_AREA_LABELS,
   SDG_SECTOR_LABELS,
   SDG_VERIFICATION_STATUS_LABELS,
+  type SDGCollaborationItem,
+  type SDGCollaborationStatus,
   type SDGPartnerItem,
   type SDGVerificationStatus,
 } from "@/types/sdg";
@@ -290,6 +295,10 @@ export default function AdminConsoleView() {
     SDGVerificationStatus | ""
   >("");
   const [busyPartnerId, setBusyPartnerId] = useState<number | null>(null);
+  const [sdgCollaborations, setSdgCollaborations] = useState<
+    SDGCollaborationItem[]
+  >([]);
+  const [busyCollabId, setBusyCollabId] = useState<number | null>(null);
 
   // Reports state
   const [reports, setReports] = useState<ReportResponse[]>([]);
@@ -426,6 +435,14 @@ export default function AdminConsoleView() {
           verification_status: statusFilter || null,
         });
         setSdgPartners(data);
+        try {
+          const collabs = await adminFetchSdgCollaborations(token);
+          if (Array.isArray(collabs)) {
+            setSdgCollaborations(collabs);
+          }
+        } catch {
+          // Non-fatal if collaboration list is empty or unavailable
+        }
         setSdgLoaded(true);
       } catch (err) {
         setSdgError(
@@ -2458,6 +2475,99 @@ export default function AdminConsoleView() {
               ))}
             </div>
           )}
+
+          <div className="mt-8 border-t border-slate-800 pt-6">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">
+              SDG 17 Collaboration Initiatives ({sdgCollaborations.length})
+            </h3>
+            {sdgCollaborations.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-400">
+                No SDG 17 collaboration initiatives loaded.
+              </p>
+            ) : (
+              <div className="mt-3 space-y-2.5">
+                {sdgCollaborations.map((collab) => (
+                  <div
+                    key={collab.id}
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs lg:flex-row lg:items-center"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-white">
+                          {collab.title}
+                        </span>
+                        <span className="rounded-full border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-cyan-200">
+                          {collab.status}
+                        </span>
+                        {collab.is_seed_sample && (
+                          <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-200">
+                            Curated Sample
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-slate-400">
+                        {SDG_SECTOR_LABELS[collab.sector] ?? collab.sector} •{" "}
+                        {SDG_FOCUS_AREA_LABELS[collab.sdg_focus_area] ??
+                          collab.sdg_focus_area}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {(["open", "in_progress", "closed"] as SDGCollaborationStatus[]).map(
+                        (nextStatus) => (
+                          <button
+                            key={nextStatus}
+                            type="button"
+                            disabled={
+                              busyCollabId === collab.id ||
+                              collab.status === nextStatus
+                            }
+                            onClick={() => {
+                              if (!token) return;
+                              setBusyCollabId(collab.id);
+                              void adminUpdateSdgCollaborationStatus(
+                                token,
+                                collab.id,
+                                nextStatus
+                              )
+                                .then((updated) => {
+                                  setSdgCollaborations((prev) =>
+                                    prev.map((c) =>
+                                      c.id === updated.id ? updated : c
+                                    )
+                                  );
+                                })
+                                .finally(() => setBusyCollabId(null));
+                            }}
+                            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-medium capitalize text-slate-200 hover:border-cyan-400 disabled:opacity-40"
+                          >
+                            {nextStatus.replace("_", " ")}
+                          </button>
+                        )
+                      )}
+                      <button
+                        type="button"
+                        disabled={busyCollabId === collab.id}
+                        onClick={() => {
+                          if (!token) return;
+                          setBusyCollabId(collab.id);
+                          void adminDeleteSdgCollaboration(token, collab.id)
+                            .then(() => {
+                              setSdgCollaborations((prev) =>
+                                prev.filter((c) => c.id !== collab.id)
+                              );
+                            })
+                            .finally(() => setBusyCollabId(null));
+                        }}
+                        className="rounded-lg bg-rose-500/15 px-2.5 py-1 font-medium text-rose-200 ring-1 ring-rose-500/40 hover:bg-rose-500/25 disabled:opacity-40"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       )}
 

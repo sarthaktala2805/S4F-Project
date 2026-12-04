@@ -22,7 +22,7 @@ import type {
 import type { UserProfile } from "@/types/auth";
 import type { ChargingStation } from "@/types/navigation";
 import type { MLModelInfo } from "@/types/predict";
-import type { SDGPartnerItem } from "@/types/sdg";
+import type { SDGCollaborationItem, SDGCollaborationStatus, SDGPartnerItem } from "@/types/sdg";
 import type { VehicleDetail } from "@/types/vehicle";
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
@@ -334,6 +334,46 @@ export async function adminVerifySdgPartner(
       body: payload,
       signal,
     }
+  );
+}
+
+export async function adminFetchSdgCollaborations(
+  token: string,
+  signal?: AbortSignal
+): Promise<SDGCollaborationItem[]> {
+  return requestAdminJson<SDGCollaborationItem[]>(
+    "/api/v1/admin/sdg/collaborations",
+    token,
+    { method: "GET", signal }
+  );
+}
+
+export async function adminUpdateSdgCollaborationStatus(
+  token: string,
+  collabId: number,
+  status: SDGCollaborationStatus,
+  signal?: AbortSignal
+): Promise<SDGCollaborationItem> {
+  return requestAdminJson<SDGCollaborationItem>(
+    `/api/v1/admin/sdg/collaborations/${encodeURIComponent(String(collabId))}`,
+    token,
+    {
+      method: "PATCH",
+      body: { status },
+      signal,
+    }
+  );
+}
+
+export async function adminDeleteSdgCollaboration(
+  token: string,
+  collabId: number,
+  signal?: AbortSignal
+): Promise<void> {
+  await requestAdminJson<void>(
+    `/api/v1/admin/sdg/collaborations/${encodeURIComponent(String(collabId))}`,
+    token,
+    { method: "DELETE", signal }
   );
 }
 

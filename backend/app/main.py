@@ -12,6 +12,7 @@ from app.api.v1.reports import router as reports_router
 from app.api.v1.routes import router as routes_router
 from app.api.v1.sdg import router as sdg_router
 from app.api.v1.stations import router as stations_router
+from app.api.v1.pois import router as pois_router
 from app.api.v1.vehicles import router as vehicles_router
 from app.core.config import Settings, get_settings
 
@@ -103,6 +104,11 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         admin_router,
         prefix="/api/v1/admin",
         tags=["admin"],
+    )
+    application.include_router(
+        pois_router,
+        prefix="/api/v1/pois",
+        tags=["pois"],
     )
 
     return application

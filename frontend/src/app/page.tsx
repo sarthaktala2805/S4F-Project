@@ -84,18 +84,42 @@ export default function HomePage() {
               for global EV fleets and Indian charging corridors.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/navigate"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition-all hover:brightness-110"
+              >
+                <Compass className="h-4 w-4" />
+                <span>Open India 2D/3D Map</span>
+              </Link>
+              <Link
+                href="/vehicles"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm font-semibold text-slate-100 transition-colors hover:border-cyan-400/60 hover:text-cyan-200"
+              >
+                <Database className="h-4 w-4 text-cyan-300" />
+                <span>Browse 53+ EVs</span>
+              </Link>
+              <Link
+                href="/estimate"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm font-semibold text-slate-100 transition-colors hover:border-emerald-400/60 hover:text-emerald-200"
+              >
+                <Zap className="h-4 w-4 text-emerald-300" />
+                <span>Estimate Energy</span>
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-300">
               <span className="rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-1.5">
-                8 EV Categories
+                53+ Verified Global EVs
               </span>
               <span className="rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-1.5">
                 Physics + Empirical ML
               </span>
               <span className="rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-1.5">
-                India Charging Corridors
+                14-Category OSM POIs &amp; Chargers
               </span>
               <span className="rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-1.5">
-                MapLibre 2D/3D + Three.js
+                MapLibre 2D/3D + Three.js GLB
               </span>
             </div>
           </div>

@@ -334,3 +334,89 @@ def geocode_india_location(
         cached=False,
         attribution=NOMINATIM_ATTRIBUTION,
     )
+
+
+def reverse_geocode_india_location(
+    lat: float,
+    lon: float,
+    *,
+    cache: GeocodeCache | None = None,
+    rate_limiter: NominatimRateLimiter | None = None,
+    transport: httpx.BaseTransport | None = None,
+    settings: Settings | None = None,
+) -> GeocodeResponse:
+    """Reverse-geocode coordinates via Nominatim with TTL caching and >= 1.05s spacing."""
+    if not math.isfinite(lat) or lat < -90.0 or lat > 90.0:
+        raise GeocodingValidationError("lat must be a finite number between -90 and 90.")
+    if not math.isfinite(lon) or lon < -180.0 or lon > 180.0:
+        raise GeocodingValidationError("lon must be a finite number between -180 and 180.")
+
+    rounded_lat = round(float(lat), 5)
+    rounded_lon = round(float(lon), 5)
+    query_label = f"{rounded_lat:.5f}, {rounded_lon:.5f}"
+
+    resolved_settings = settings or get_settings()
+    resolved_cache = cache if cache is not None else _DEFAULT_GEOCODE_CACHE
+    cache_key: GeocodeCacheKey = (f"rev:{rounded_lat:.5f}:{rounded_lon:.5f}", 1, "in")
+
+    cached_results = resolved_cache.get(cache_key)
+    if cached_results is not None:
+        return GeocodeResponse(
+            query=query_label,
+            countrycodes="in",
+            results=cached_results,
+            cached=True,
+            attribution=NOMINATIM_ATTRIBUTION,
+        )
+
+    resolved_limiter = rate_limiter if rate_limiter is not None else _DEFAULT_RATE_LIMITER
+    resolved_limiter.acquire(min_interval_seconds=resolved_settings.GEOCODE_MIN_INTERVAL_SECONDS)
+
+    user_agent = resolved_settings.HTTP_USER_AGENT.strip() or DEFAULT_HTTP_USER_AGENT
+    url = f"{resolved_settings.NOMINATIM_BASE_URL.rstrip('/')}/reverse"
+    params: dict[str, str | int | float] = {
+        "lat": rounded_lat,
+        "lon": rounded_lon,
+        "format": "jsonv2",
+        "addressdetails": 1,
+        "zoom": 16,
+    }
+    headers = {
+        "User-Agent": user_agent,
+        "Accept": "application/json",
+    }
+
+    try:
+        with build_nominatim_client(resolved_settings, transport=transport) as client:
+            response = client.get(url, params=params, headers=headers)
+    except httpx.HTTPError as exc:
+        raise GeocodingUpstreamError(
+            f"Nominatim reverse geocoding request failed due to network/transport error: {exc}"
+        ) from exc
+
+    if response.status_code >= 400:
+        raise GeocodingUpstreamError(
+            f"Nominatim upstream returned HTTP {response.status_code}."
+        )
+
+    try:
+        raw_payload = response.json()
+    except ValueError as exc:
+        raise GeocodingUpstreamError("Nominatim upstream returned non-JSON response.") from exc
+
+    if isinstance(raw_payload, dict) and "error" in raw_payload:
+        results: list[GeocodeResult] = []
+    elif isinstance(raw_payload, dict):
+        results = _parse_nominatim_results([raw_payload], limit=1)
+    else:
+        results = _parse_nominatim_results(raw_payload, limit=1)
+
+    resolved_cache.set(cache_key, results)
+
+    return GeocodeResponse(
+        query=query_label,
+        countrycodes="in",
+        results=results,
+        cached=False,
+        attribution=NOMINATIM_ATTRIBUTION,
+    )

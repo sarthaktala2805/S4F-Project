@@ -16,6 +16,7 @@ import {
   formatSpecValue,
   isSpecValueMissing,
 } from "@/components/vehicles/ProvenanceBadge";
+import VehiclePhoto from "@/components/vehicles/VehiclePhoto";
 import {
   TRACKED_SPEC_FIELD_SET,
   formatVehicleTitle,
@@ -269,6 +270,16 @@ export default function VehicleComparisonMatrix({
                           <span>Remove</span>
                         </button>
                       </div>
+
+                      <VehiclePhoto
+                        make={vehicle.make}
+                        model={vehicle.model}
+                        imageUrl={vehicle.image_url}
+                        imageSourceUrl={vehicle.image_source_url}
+                        imageAttribution={vehicle.image_attribution}
+                        imageLicense={vehicle.image_license}
+                        compact
+                      />
 
                       <div>
                         <div className="text-base font-bold text-slate-50">{title}</div>

@@ -54,6 +54,10 @@ class GarageVehicleBrief(BaseModel):
     claimed_range_km: float | None = None
     supported_connectors: list[str] | None = None
     model_3d_category: VehicleCategory
+    image_url: str | None = None
+    image_source_url: str | None = None
+    image_attribution: str | None = None
+    image_license: str | None = None
 
     @field_validator("supported_connectors", mode="before")
     @classmethod

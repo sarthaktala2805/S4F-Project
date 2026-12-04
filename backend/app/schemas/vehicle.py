@@ -84,6 +84,12 @@ class VehicleSummaryResponse(BaseModel):
     model_3d_asset_url: str | None
     is_generic_3d_fallback: bool
 
+    # Authentic vehicle photograph metadata (nullable)
+    image_url: str | None = None
+    image_source_url: str | None = None
+    image_attribution: str | None = None
+    image_license: str | None = None
+
     provenance_summary: ProvenanceSummary
 
 
