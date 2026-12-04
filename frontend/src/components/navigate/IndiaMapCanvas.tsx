@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BatteryCharging,
   Compass,
-  Flag,
   Layers,
+  LocateFixed,
   MapPin,
   Navigation,
   RotateCcw,
@@ -344,6 +344,8 @@ export default function IndiaMapCanvas({
   const vehicleLayerRef = useRef<ThreeVehicleLayerController | null>(null);
   const markersRef = useRef<Marker[]>([]);
   const routeEndpointMarkersRef = useRef<Marker[]>([]);
+  const currentLocationMarkerRef = useRef<Marker | null>(null);
+  const pendingClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const popupsRef = useRef<Popup[]>([]);
   const mapLoadedRef = useRef(false);
   const fallbackAppliedRef = useRef(false);
@@ -388,6 +390,69 @@ export default function IndiaMapCanvas({
   const [inspectedStation, setInspectedStation] =
     useState<ChargingStation | null>(null);
   const [inspectedPoi, setInspectedPoi] = useState<POIItem | null>(null);
+  const [currentLocation, setCurrentLocation] = useState<{
+    lat: number;
+    lon: number;
+    accuracyMeters?: number;
+  } | null>(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pendingClickTimerRef.current) {
+        clearTimeout(pendingClickTimerRef.current);
+        pendingClickTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleLocateUser = useCallback(() => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setLocationNotice("Geolocation is not supported by this browser.");
+      return;
+    }
+    setLocationLoading(true);
+    setLocationNotice(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        const accuracyMeters = Number.isFinite(position.coords.accuracy)
+          ? position.coords.accuracy
+          : undefined;
+        setCurrentLocation({ lat, lon, accuracyMeters });
+        setLocationLoading(false);
+        const map = mapRef.current;
+        if (map) {
+          map.flyTo({
+            center: [lon, lat],
+            zoom: Math.max(map.getZoom(), 14),
+            duration: 750,
+          });
+        }
+      },
+      (error) => {
+        setLocationLoading(false);
+        if (error.code === 1) {
+          setLocationNotice(
+            "Location permission denied. Allow location access in browser settings to view your current position."
+          );
+        } else if (error.code === 2) {
+          setLocationNotice("Current location is unavailable right now.");
+        } else if (error.code === 3) {
+          setLocationNotice("Location request timed out. Please try again.");
+        } else {
+          setLocationNotice("Unable to retrieve your current location.");
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000,
+      }
+    );
+  }, []);
 
   const activeRoute = useMemo(
     () =>
@@ -700,14 +765,14 @@ export default function IndiaMapCanvas({
           }
         });
 
-        map.on("click", (event) => {
-          if (latestMapPickModeRef.current !== "none") {
-            latestOnMapPickCoordinateRef.current?.(
-              event.lngLat.lat,
-              event.lngLat.lng
-            );
-            return;
+        map.on("dblclick", () => {
+          if (pendingClickTimerRef.current) {
+            clearTimeout(pendingClickTimerRef.current);
+            pendingClickTimerRef.current = null;
           }
+        });
+
+        map.on("click", (event) => {
           if (typeof map.queryRenderedFeatures === "function") {
             const clusterHits = map.getLayer(POIS_CLUSTER_LAYER_ID)
               ? map.queryRenderedFeatures(event.point, {
@@ -752,7 +817,19 @@ export default function IndiaMapCanvas({
                 osm_type: null,
                 osm_id: null,
               });
+              return;
             }
+          }
+
+          if (latestOnMapPickCoordinateRef.current) {
+            const { lat, lng } = event.lngLat;
+            if (pendingClickTimerRef.current) {
+              clearTimeout(pendingClickTimerRef.current);
+            }
+            pendingClickTimerRef.current = setTimeout(() => {
+              pendingClickTimerRef.current = null;
+              latestOnMapPickCoordinateRef.current?.(lat, lng);
+            }, 220);
           }
         });
 
@@ -1020,6 +1097,61 @@ export default function IndiaMapCanvas({
       addEndpointMarker(destinationPoint, "destination");
     }
   }, [originPoint, destinationPoint, mapReady]);
+
+  // Sync user's browser Geolocation current-location marker (distinct from A/B route pins).
+  useEffect(() => {
+    currentLocationMarkerRef.current?.remove();
+    currentLocationMarkerRef.current = null;
+
+    const map = mapRef.current;
+    const maplibregl = maplibreRef.current;
+    if (!map || !maplibregl || !currentLocation) {
+      return;
+    }
+
+    const wrapper = document.createElement("div");
+    wrapper.setAttribute("data-testid", "current-location-marker");
+    wrapper.setAttribute("aria-label", "Your current location");
+    wrapper.className = "relative flex h-6 w-6 items-center justify-center";
+
+    const pulseRing = document.createElement("span");
+    pulseRing.className =
+      "absolute inset-0 animate-ping rounded-full bg-sky-400/50";
+    const coreDot = document.createElement("span");
+    coreDot.className =
+      "relative h-3.5 w-3.5 rounded-full border-2 border-white bg-sky-500 shadow-[0_0_12px_rgba(14,165,233,0.9)]";
+
+    wrapper.appendChild(pulseRing);
+    wrapper.appendChild(coreDot);
+
+    const popupEl = document.createElement("div");
+    popupEl.className = "text-xs text-slate-900";
+    const titleEl = document.createElement("div");
+    titleEl.className = "font-semibold";
+    titleEl.textContent = "Current Location";
+    const coordsEl = document.createElement("div");
+    coordsEl.className = "text-[11px] text-slate-700";
+    coordsEl.textContent =
+      currentLocation.accuracyMeters != null
+        ? `${currentLocation.lat.toFixed(5)}, ${currentLocation.lon.toFixed(5)} (±${Math.round(currentLocation.accuracyMeters)}m)`
+        : `${currentLocation.lat.toFixed(5)}, ${currentLocation.lon.toFixed(5)}`;
+    popupEl.appendChild(titleEl);
+    popupEl.appendChild(coordsEl);
+
+    const popup = new maplibregl.Popup({ offset: 14 }).setDOMContent(popupEl);
+    const marker = new maplibregl.Marker({ element: wrapper })
+      .setLngLat([currentLocation.lon, currentLocation.lat])
+      .setPopup(popup)
+      .addTo(map);
+    currentLocationMarkerRef.current = marker;
+
+    return () => {
+      marker.remove();
+      if (currentLocationMarkerRef.current === marker) {
+        currentLocationMarkerRef.current = null;
+      }
+    };
+  }, [currentLocation, mapReady]);
 
   // Sync clustered OpenStreetMap POIs GeoJSON source.
   useEffect(() => {
@@ -1342,6 +1474,210 @@ export default function IndiaMapCanvas({
       data-view-mode={viewMode}
       className="w-full overflow-hidden rounded-2xl border border-slate-800/90 bg-[#050816]"
     >
+      {/* External Map Controls Bar (2D/3D, Pitch, Compass, My Location, Reset Route) */}
+      <div
+        data-testid="map-controls-bar"
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-[#070c21]/95 px-3 py-2 text-[11px] text-slate-200"
+      >
+        <div
+          data-testid="map-compass-pitch-controls"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {onViewModeChange && (
+            <div
+              role="group"
+              aria-label="Map view dimension"
+              className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900/90 p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === "2d"}
+                onClick={() => {
+                  const map = mapRef.current;
+                  if (map) {
+                    if (typeof map.setMaxPitch === "function") {
+                      map.setMaxPitch(0);
+                    }
+                    map.easeTo({ pitch: 0, duration: 300 });
+                    setCameraPitch(0);
+                  }
+                  onViewModeChange("2d");
+                }}
+                className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                  viewMode === "2d"
+                    ? "bg-cyan-400 text-slate-950"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                2D
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === "3d"}
+                onClick={() => {
+                  const map = mapRef.current;
+                  if (map) {
+                    if (typeof map.setMaxPitch === "function") {
+                      map.setMaxPitch(75);
+                    }
+                    map.easeTo({ pitch: 60, duration: 300 });
+                    setCameraPitch(60);
+                  }
+                  onViewModeChange("3d");
+                }}
+                className={`rounded-md px-2 py-0.5 font-semibold transition-colors ${
+                  viewMode === "3d"
+                    ? "bg-cyan-400 text-slate-950"
+                    : "text-slate-300 hover:text-white"
+                }`}
+              >
+                3D
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            title="Reset North-Up orientation"
+            onClick={() => {
+              const map = mapRef.current;
+              if (map) {
+                map.easeTo({ bearing: 0, duration: 350 });
+                setCameraBearing(0);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-cyan-200 hover:border-cyan-400"
+          >
+            <Compass
+              className="h-3.5 w-3.5 text-cyan-300 transition-transform"
+              style={{ transform: `rotate(${-cameraBearing}deg)` }}
+            />
+            <span>North ({Math.round(cameraBearing)}°)</span>
+          </button>
+
+          <button
+            type="button"
+            title="Flat 2D Reset (0° pitch, 0° bearing)"
+            onClick={() => {
+              const map = mapRef.current;
+              if (map) {
+                if (typeof map.setMaxPitch === "function") {
+                  map.setMaxPitch(0);
+                }
+                map.easeTo({ pitch: 0, bearing: 0, duration: 350 });
+                setCameraPitch(0);
+                setCameraBearing(0);
+              }
+              onViewModeChange?.("2d");
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-slate-200 hover:border-cyan-400"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Flat 2D</span>
+          </button>
+
+          <button
+            type="button"
+            title="Reset zoom to All India"
+            onClick={() => {
+              const map = mapRef.current;
+              if (map) {
+                map.flyTo({ center: INDIA_DEFAULT_CENTER, zoom: INDIA_DEFAULT_ZOOM, duration: 650 });
+              }
+            }}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-slate-200 hover:border-cyan-400"
+          >
+            <span>India</span>
+          </button>
+
+          <label className="flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/70 px-2 py-1 text-[10px] text-slate-300">
+            <span className="w-11 shrink-0">Pitch {Math.round(cameraPitch)}°</span>
+            <input
+              type="range"
+              min={0}
+              max={75}
+              step={1}
+              aria-label="Adjust map pitch"
+              value={Math.round(cameraPitch)}
+              onChange={(event) => {
+                const nextPitch = Number(event.target.value);
+                setCameraPitch(nextPitch);
+                const map = mapRef.current;
+                if (map) {
+                  if (typeof map.setMaxPitch === "function") {
+                    map.setMaxPitch(nextPitch > 0 ? 75 : 0);
+                  }
+                  if (typeof map.setPitch === "function") {
+                    map.setPitch(nextPitch);
+                  }
+                }
+                if (nextPitch > 0 && viewMode === "2d") {
+                  onViewModeChange?.("3d");
+                } else if (nextPitch === 0 && viewMode === "3d") {
+                  onViewModeChange?.("2d");
+                }
+              }}
+              className="h-1.5 w-20 accent-cyan-400"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onMapPickCoordinate && (
+            <span
+              data-testid="map-tap-hint"
+              className="rounded-md bg-slate-900/80 px-2 py-1 text-[10px] text-slate-300"
+            >
+              {mapPickMode === "destination"
+                ? "Tap map: Set Destination (B)"
+                : "Tap map: Set Start (A)"}
+            </span>
+          )}
+
+          <button
+            type="button"
+            data-testid="locate-me-btn"
+            onClick={handleLocateUser}
+            disabled={locationLoading}
+            className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 font-medium text-sky-200 transition-colors hover:border-sky-400 hover:bg-sky-500/25 disabled:opacity-60"
+          >
+            <LocateFixed className="h-3.5 w-3.5 text-sky-300" />
+            <span>{locationLoading ? "Locating..." : "My Location"}</span>
+          </button>
+
+          {onClearRoute && (originPoint || destinationPoint || routes.length > 0) && (
+            <button
+              type="button"
+              data-testid="reset-route-btn"
+              onClick={onClearRoute}
+              aria-label="Reset selected route"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-1 font-medium text-slate-200 hover:border-rose-400/60 hover:text-rose-200"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>Reset Route</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {locationNotice && (
+        <div
+          data-testid="location-notice"
+          role="status"
+          className="flex items-center justify-between gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-200"
+        >
+          <span>{locationNotice}</span>
+          <button
+            type="button"
+            aria-label="Dismiss location notice"
+            onClick={() => setLocationNotice(null)}
+            className="rounded p-0.5 text-amber-300 hover:bg-amber-500/20"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       <div className="relative h-[64dvh] min-h-[420px] w-full sm:h-[620px]">
         <div
           ref={containerRef}
@@ -1350,17 +1686,8 @@ export default function IndiaMapCanvas({
           aria-label="Interactive India EV navigation map"
         />
 
-      {/* Top-left live map mode, style selector & interactive pick toolbar */}
+      {/* Top-left compact map style selector & zoom indicator */}
       <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-5rem)] flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-[#050816]/85 px-3 py-1 text-xs font-semibold text-cyan-200 backdrop-blur">
-          <Compass className="h-3.5 w-3.5 text-cyan-300" />
-          <span>
-            {viewMode === "3d"
-              ? `3D Perspective (${Math.round(cameraPitch)}° Pitch)`
-              : "2D Flat Overhead (0°)"}
-          </span>
-        </span>
-
         {onStyleModeChange && (
           <div className="pointer-events-auto relative">
             <button
@@ -1416,58 +1743,6 @@ export default function IndiaMapCanvas({
           </div>
         )}
 
-        {onMapPickModeChange && (
-          <div
-            role="group"
-            aria-label="Map route selection controls"
-            className="pointer-events-auto inline-flex flex-wrap items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#050816]/90 p-1 text-[11px] backdrop-blur"
-          >
-            <button
-              type="button"
-              onClick={() =>
-                onMapPickModeChange(mapPickMode === "origin" ? "none" : "origin")
-              }
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors ${
-                mapPickMode === "origin"
-                  ? "bg-emerald-500 text-slate-950"
-                  : "text-emerald-300 hover:bg-emerald-500/15"
-              }`}
-            >
-              <MapPin className="h-3 w-3" />
-              <span>{mapPickMode === "origin" ? "Click Map: Start…" : "Pick Start"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onMapPickModeChange(
-                  mapPickMode === "destination" ? "none" : "destination"
-                )
-              }
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium transition-colors ${
-                mapPickMode === "destination"
-                  ? "bg-rose-500 text-white"
-                  : "text-rose-300 hover:bg-rose-500/15"
-              }`}
-            >
-              <Flag className="h-3 w-3" />
-              <span>
-                {mapPickMode === "destination" ? "Click Map: Dest…" : "Pick Destination"}
-              </span>
-            </button>
-            {onClearRoute && (originPoint || destinationPoint || routes.length > 0) && (
-              <button
-                type="button"
-                onClick={onClearRoute}
-                aria-label="Clear selected route"
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-slate-300 hover:bg-slate-800 hover:text-white"
-              >
-                <Trash2 className="h-3 w-3" />
-                <span>Clear</span>
-              </button>
-            )}
-          </div>
-        )}
-
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-[#050816]/85 px-2.5 py-1 text-[11px] font-mono text-slate-200 backdrop-blur">
           z{cameraZoom.toFixed(1)}
           {viewMode === "3d" && cameraZoom < 14 ? " (z14+ for 3D buildings)" : ""}
@@ -1482,98 +1757,6 @@ export default function IndiaMapCanvas({
             </span>
           </span>
         )}
-      </div>
-
-      {/* Bottom-right interactive Compass, Pitch slider & Flat 2D reset */}
-      <div
-        data-testid="map-compass-pitch-controls"
-        className="pointer-events-auto absolute bottom-[4.75rem] right-3 z-10 flex flex-col gap-1.5 rounded-xl border border-slate-700/85 bg-[#050816]/90 p-2.5 text-[11px] text-slate-200 shadow-lg backdrop-blur"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            title="Reset North-Up orientation"
-            onClick={() => {
-              const map = mapRef.current;
-              if (map) {
-                map.easeTo({ bearing: 0, duration: 350 });
-                setCameraBearing(0);
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-cyan-200 hover:border-cyan-400"
-          >
-            <Compass
-              className="h-3.5 w-3.5 text-cyan-300 transition-transform"
-              style={{ transform: `rotate(${-cameraBearing}deg)` }}
-            />
-            <span>North ({Math.round(cameraBearing)}°)</span>
-          </button>
-
-          <button
-            type="button"
-            title="Flat 2D Reset (0° pitch, 0° bearing)"
-            onClick={() => {
-              const map = mapRef.current;
-              if (map) {
-                if (typeof map.setMaxPitch === "function") {
-                  map.setMaxPitch(0);
-                }
-                map.easeTo({ pitch: 0, bearing: 0, duration: 350 });
-                setCameraPitch(0);
-                setCameraBearing(0);
-              }
-              onViewModeChange?.("2d");
-            }}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-slate-200 hover:border-cyan-400"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>Flat 2D</span>
-          </button>
-          <button
-            type="button"
-            title="Reset zoom to All India"
-            onClick={() => {
-              const map = mapRef.current;
-              if (map) {
-                map.flyTo({ center: INDIA_DEFAULT_CENTER, zoom: INDIA_DEFAULT_ZOOM, duration: 650 });
-              }
-            }}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900/90 px-2 py-1 font-medium text-slate-200 hover:border-cyan-400"
-          >
-            <span>India</span>
-          </button>
-        </div>
-
-        <label className="flex items-center gap-2 text-[10px] text-slate-400">
-          <span className="w-12 shrink-0">Pitch {Math.round(cameraPitch)}°</span>
-          <input
-            type="range"
-            min={0}
-            max={75}
-            step={1}
-            aria-label="Adjust map pitch"
-            value={Math.round(cameraPitch)}
-            onChange={(event) => {
-              const nextPitch = Number(event.target.value);
-              setCameraPitch(nextPitch);
-              const map = mapRef.current;
-              if (map) {
-                if (typeof map.setMaxPitch === "function") {
-                  map.setMaxPitch(nextPitch > 0 ? 75 : 0);
-                }
-                if (typeof map.setPitch === "function") {
-                  map.setPitch(nextPitch);
-                }
-              }
-              if (nextPitch > 0 && viewMode === "2d") {
-                onViewModeChange?.("3d");
-              } else if (nextPitch === 0 && viewMode === "3d") {
-                onViewModeChange?.("2d");
-              }
-            }}
-            className="h-1.5 w-24 accent-cyan-400"
-          />
-        </label>
       </div>
 
       {/* Selected OSM POI Place Details Panel */}

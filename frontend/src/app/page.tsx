@@ -1,5 +1,4 @@
 import Link from "next/link";
-import NeuroXBadge from "@/components/NeuroXBadge";
 import {
   BatteryCharging,
   Compass,
@@ -208,14 +207,13 @@ export default function HomePage() {
 
       <footer
         data-testid="homepage-footer"
-        className="mt-10 flex flex-wrap items-center justify-center gap-2 border-t border-slate-800/80 pt-5 text-center"
+        className="mt-10 flex flex-col items-center justify-center border-t border-slate-800/80 pt-5 text-center"
       >
-        <span className="text-[11px] font-medium tracking-wide text-slate-400">
+        <span className="text-[11px] font-normal tracking-wide text-slate-400">
           Powered by
         </span>
-        <NeuroXBadge />
-        <span className="text-[11px] font-medium tracking-wide text-slate-400">
-          · StageX AI
+        <span className="mt-0.5 text-sm font-bold tracking-wider text-cyan-300">
+          NeuroX
         </span>
       </footer>
     </div>

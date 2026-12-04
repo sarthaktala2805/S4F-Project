@@ -212,7 +212,7 @@ export default function NavigateView({
   // Map 2D/3D, Style, Pick Mode, Preview & Live GPS state
   const [viewMode, setViewMode] = useState<MapViewMode>("3d");
   const [styleMode, setStyleMode] = useState<MapStyleMode>("standard");
-  const [mapPickMode, setMapPickMode] = useState<MapPickMode>("none");
+  const [nextTapTarget, setNextTapTarget] = useState<"origin" | "destination">("origin");
   const [followVehicle, setFollowVehicle] = useState<boolean>(false);
 
   // Map Discovery, Layers & 14-Category POI state
@@ -604,22 +604,20 @@ export default function NavigateView({
 
   const handleMapPickCoordinate = useCallback(
     async (lat: number, lon: number) => {
-      const target = mapPickMode;
-      if (target === "none") {
-        return;
-      }
+      const target = nextTapTarget;
       const fallbackLabel = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
       const pickedCoord: Coordinate = { lat, lon };
-      setMapPickMode("none");
 
       if (target === "origin") {
         setOriginCoord(pickedCoord);
         setOriginQuery(fallbackLabel);
         setOriginSuggestions([]);
+        setNextTapTarget("destination");
       } else {
         setDestCoord(pickedCoord);
         setDestQuery(fallbackLabel);
         setDestSuggestions([]);
+        setNextTapTarget("origin");
       }
 
       const nextOrigin = target === "origin" ? pickedCoord : originCoord;
@@ -643,9 +641,11 @@ export default function NavigateView({
           // Keep formatted coordinates when reverse geocoding is unavailable
         });
 
-      await planRoutesForCoordinates(nextOrigin, nextDest);
+      if (target === "destination") {
+        await planRoutesForCoordinates(nextOrigin, nextDest);
+      }
     },
-    [mapPickMode, originCoord, destCoord, planRoutesForCoordinates]
+    [nextTapTarget, originCoord, destCoord, planRoutesForCoordinates]
   );
 
   const handleClearRoute = useCallback(() => {
@@ -653,7 +653,7 @@ export default function NavigateView({
     setPlanError(null);
     setIsPlaying(false);
     setPreviewProgress(0);
-    setMapPickMode("none");
+    setNextTapTarget("origin");
     setSavedRouteRecord(null);
     setSaveRouteError(null);
   }, []);
@@ -1316,19 +1316,9 @@ export default function NavigateView({
                 <span className="font-mono text-slate-400">
                   Coords: {originCoord.lat.toFixed(4)}, {originCoord.lon.toFixed(4)}
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMapPickMode((prev) => (prev === "origin" ? "none" : "origin"))
-                  }
-                  className={`rounded-lg border px-2 py-0.5 font-medium transition-colors ${
-                    mapPickMode === "origin"
-                      ? "border-emerald-400 bg-emerald-500 text-slate-950"
-                      : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                  }`}
-                >
-                  {mapPickMode === "origin" ? "Click Map for Start…" : "Select Start on Map"}
-                </button>
+                <span className="text-[10px] text-emerald-300/90">
+                  {nextTapTarget === "origin" ? "Next map tap sets Start" : "Start set"}
+                </span>
               </div>
               {originSuggestions.length > 0 && (
                 <ul
@@ -1387,23 +1377,9 @@ export default function NavigateView({
                 <span className="font-mono text-slate-400">
                   Coords: {destCoord.lat.toFixed(4)}, {destCoord.lon.toFixed(4)}
                 </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMapPickMode((prev) =>
-                      prev === "destination" ? "none" : "destination"
-                    )
-                  }
-                  className={`rounded-lg border px-2 py-0.5 font-medium transition-colors ${
-                    mapPickMode === "destination"
-                      ? "border-rose-400 bg-rose-500 text-white"
-                      : "border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20"
-                  }`}
-                >
-                  {mapPickMode === "destination"
-                    ? "Click Map for Dest…"
-                    : "Select Destination on Map"}
-                </button>
+                <span className="text-[10px] text-rose-300/90">
+                  {nextTapTarget === "destination" ? "Next map tap sets Destination" : "Destination set"}
+                </span>
               </div>
               {destSuggestions.length > 0 && (
                 <ul
@@ -2171,8 +2147,7 @@ export default function NavigateView({
               }
               vehicleAssetUrl={selectedVehicle?.model_3d_asset_url ?? null}
               followVehicle={followVehicle}
-              mapPickMode={mapPickMode}
-              onMapPickModeChange={setMapPickMode}
+              mapPickMode={nextTapTarget}
               onMapPickCoordinate={(lat, lon) => void handleMapPickCoordinate(lat, lon)}
               originPoint={originPoint}
               destinationPoint={destinationPoint}
