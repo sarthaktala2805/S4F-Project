@@ -15,9 +15,11 @@ import {
   ArrowLeft,
   ArrowUpDown,
   BatteryCharging,
+  BookmarkPlus,
   CheckCircle2,
   Compass,
   ExternalLink,
+  Flag,
   Gauge,
   Layers,
   LocateFixed,
@@ -34,9 +36,13 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react";
+import ReportIssueModal from "@/components/common/ReportIssueModal";
 import IndiaMapCanvas, {
   type VehiclePose,
 } from "@/components/navigate/IndiaMapCanvas";
+import { useAuth } from "@/context/AuthContext";
+import { createSavedRoute } from "@/lib/dashboardApi";
+import type { SavedRouteItem } from "@/types/dashboard";
 import {
   INDIA_CORRIDOR_PRESETS,
   interpolateAlongRoute,
@@ -131,6 +137,8 @@ function getClientCompatibleConnectors(
 export default function NavigateView({
   initialVehicleId = null,
 }: NavigateViewProps) {
+  const { isAuthenticated, token } = useAuth();
+
   // Catalog & Station state
   const [vehicles, setVehicles] = useState<VehicleSummary[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(
@@ -212,6 +220,14 @@ export default function NavigateView({
     useState<LiveGpsRouteProjection | null>(null);
   const [gpsSpeedKmh, setGpsSpeedKmh] = useState<number | null>(null);
   const [gpsTickCount, setGpsTickCount] = useState<number>(0);
+
+  // Saved route & station correction report modal state
+  const [savingRoute, setSavingRoute] = useState<boolean>(false);
+  const [saveRouteError, setSaveRouteError] = useState<string | null>(null);
+  const [savedRouteRecord, setSavedRouteRecord] =
+    useState<SavedRouteItem | null>(null);
+  const [saveRouteNeedsAuth, setSaveRouteNeedsAuth] = useState<boolean>(false);
+  const [stationReportOpen, setStationReportOpen] = useState<boolean>(false);
 
   const watchIdRef = useRef<number | null>(null);
   const previousGpsCoordRef = useRef<[number, number] | null>(null);
@@ -489,6 +505,9 @@ export default function NavigateView({
     setPlanError(null);
     setIsPlaying(false);
     setPreviewProgress(0);
+    setSaveRouteError(null);
+    setSavedRouteRecord(null);
+    setSaveRouteNeedsAuth(false);
 
     try {
       const response = await planEvRoutes({
@@ -525,6 +544,75 @@ export default function NavigateView({
       setPlanning(false);
     }
   };
+
+  const handleSaveActiveRoute = useCallback(async () => {
+    if (!activeRoute) {
+      return;
+    }
+    setSaveRouteError(null);
+    setSavedRouteRecord(null);
+
+    if (!isAuthenticated || !token) {
+      setSaveRouteNeedsAuth(true);
+      return;
+    }
+
+    setSaveRouteNeedsAuth(false);
+    setSavingRoute(true);
+    try {
+      const originLabel = (originQuery.trim() || "Origin").slice(0, 255);
+      const destinationLabel = (destQuery.trim() || "Destination").slice(
+        0,
+        255
+      );
+      const routeName =
+        `${originLabel} → ${destinationLabel} (${STRATEGY_LABELS[activeRoute.strategy]})`.slice(
+          0,
+          160
+        );
+      const saved = await createSavedRoute(token, {
+        vehicle_id: selectedVehicle?.id ?? routePlan?.vehicle_id ?? null,
+        name: routeName,
+        origin_label: originLabel,
+        destination_label: destinationLabel,
+        origin_lat: originCoord.lat,
+        origin_lon: originCoord.lon,
+        destination_lat: destCoord.lat,
+        destination_lon: destCoord.lon,
+        route_geojson: activeRoute.geometry,
+        strategy: activeRoute.strategy,
+        provider: activeRoute.provider,
+        distance_km: activeRoute.distance_km,
+        duration_min: activeRoute.duration_min,
+        predicted_kwh: activeRoute.predicted_kwh,
+        calculation_method: activeRoute.calculation_method,
+        starting_soc_percent: activeRoute.starting_soc_percent,
+        estimated_end_soc_percent: activeRoute.remaining_soc_percent,
+        notes: activeRoute.strategy_note ?? null,
+      });
+      setSavedRouteRecord(saved);
+    } catch (err) {
+      setSaveRouteError(
+        err instanceof ApiError
+          ? err.detail
+          : "Unable to save route to your VoltPath Dashboard."
+      );
+    } finally {
+      setSavingRoute(false);
+    }
+  }, [
+    activeRoute,
+    isAuthenticated,
+    token,
+    originQuery,
+    destQuery,
+    selectedVehicle,
+    routePlan,
+    originCoord.lat,
+    originCoord.lon,
+    destCoord.lat,
+    destCoord.lon,
+  ]);
 
   const handlePlayPausePreview = useCallback(() => {
     if (navigationMode !== "preview") {
@@ -1242,6 +1330,9 @@ export default function NavigateView({
                         setSelectedStrategy(route.strategy);
                         setIsPlaying(false);
                         setPreviewProgress(0);
+                        setSaveRouteError(null);
+                        setSavedRouteRecord(null);
+                        setSaveRouteNeedsAuth(false);
                       }}
                       className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
                         isSelected
@@ -1322,6 +1413,64 @@ export default function NavigateView({
                   );
                 })}
               </div>
+
+              {activeRoute && (
+                <div className="space-y-2 border-t border-slate-800/80 pt-3">
+                  <button
+                    type="button"
+                    disabled={savingRoute}
+                    onClick={() => void handleSaveActiveRoute()}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-bold text-cyan-200 transition-colors hover:bg-cyan-500/20 disabled:opacity-50"
+                  >
+                    <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {savingRoute
+                        ? "Saving Route..."
+                        : "Save Route to Dashboard"}
+                    </span>
+                  </button>
+
+                  {(!isAuthenticated || saveRouteNeedsAuth) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-300">
+                      <span>
+                        {saveRouteNeedsAuth
+                          ? "Sign in to save this planned route to your VoltPath Dashboard."
+                          : "Sign in to save routes to your Dashboard."}
+                      </span>
+                      <Link
+                        href="/auth?next=/navigate"
+                        className="font-semibold text-cyan-300 underline underline-offset-2 hover:text-cyan-200"
+                      >
+                        Sign In
+                      </Link>
+                    </div>
+                  )}
+
+                  {saveRouteError && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-200"
+                    >
+                      {saveRouteError}
+                    </div>
+                  )}
+
+                  {savedRouteRecord && (
+                    <div
+                      role="status"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200"
+                    >
+                      <span>Route saved to your VoltPath Dashboard.</span>
+                      <Link
+                        href="/dashboard"
+                        className="font-bold text-emerald-100 underline underline-offset-2 hover:text-white"
+                      >
+                        View in Dashboard →
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {routePlan?.api_policy_notice && (
                 <p className="text-[11px] text-slate-400">
@@ -1834,14 +1983,24 @@ export default function NavigateView({
               >
                 {selectedStation ? (
                   <div className="space-y-4">
-                    <div>
-                      <p className="text-base font-bold text-slate-50">
-                        {selectedStation.name}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {selectedStation.operator ?? "Operator Unknown"} •{" "}
-                        {selectedStation.access_type ?? "Access Unspecified"}
-                      </p>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-base font-bold text-slate-50">
+                          {selectedStation.name}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {selectedStation.operator ?? "Operator Unknown"} •{" "}
+                          {selectedStation.access_type ?? "Access Unspecified"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setStationReportOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition-colors hover:border-cyan-400/50 hover:text-cyan-200"
+                      >
+                        <Flag className="h-3 w-3" aria-hidden="true" />
+                        <span>Report Station Issue</span>
+                      </button>
                     </div>
 
                     {/* Block A: Static Station Metadata */}
@@ -1975,6 +2134,24 @@ export default function NavigateView({
           </section>
         </div>
       </div>
+
+      {selectedStation && (
+        <ReportIssueModal
+          isOpen={stationReportOpen}
+          onClose={() => setStationReportOpen(false)}
+          targetType="station"
+          targetId={selectedStation.id}
+          targetLabel={selectedStation.name}
+          suggestedFieldNames={[
+            "connectors",
+            "power_kw",
+            "address",
+            "operator",
+            "access_type",
+            "availability_status",
+          ]}
+        />
+      )}
     </div>
   );
 }

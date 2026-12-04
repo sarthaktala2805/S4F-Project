@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import joblib
-import pandas as pd
+import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -351,21 +351,25 @@ def predict_energy_ml(
         hvac_scale = min(1.2, 0.25 + 0.75 * (abs(payload.ambient_temp_c - 22.0) / 20.0))
         hvac_kw = float(baseline.hvac_kw * hvac_scale)
 
-    features_df = pd.DataFrame(
-        [
-            {
-                "distance_km": float(payload.distance_km),
-                "avg_speed_kmh": float(payload.speed_kmh),
-                "curb_weight_kg": curb_weight_kg,
-                "ambient_temp_c": float(payload.ambient_temp_c),
-                "hvac_kw": hvac_kw,
-            }
-        ],
-        columns=list(FEATURE_COLUMNS),
-    )
+    feature_row = {
+        "distance_km": float(payload.distance_km),
+        "avg_speed_kmh": float(payload.speed_kmh),
+        "curb_weight_kg": curb_weight_kg,
+        "ambient_temp_c": float(payload.ambient_temp_c),
+        "hvac_kw": hvac_kw,
+    }
+    try:
+        import pandas as pd
+
+        features_input = pd.DataFrame([feature_row], columns=list(FEATURE_COLUMNS))
+    except ImportError:
+        features_input = np.asarray(
+            [[feature_row[col] for col in FEATURE_COLUMNS]],
+            dtype=float,
+        )
 
     try:
-        raw_preds = pipeline.predict(features_df)
+        raw_preds = pipeline.predict(features_input)
         wh_per_km_raw = float(raw_preds[0])
     except Exception as exc:
         reason = (

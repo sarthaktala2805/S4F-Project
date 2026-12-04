@@ -7,10 +7,12 @@ import {
   ArrowLeft,
   Box,
   ExternalLink,
+  Flag,
   GitCompare,
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
+import ReportIssueModal from "@/components/common/ReportIssueModal";
 import {
   ProvenanceBadge,
   ProvenanceSummaryStrip,
@@ -204,6 +206,7 @@ export default function VehicleDetailView({ vehicleId }: VehicleDetailViewProps)
   const [notFound, setNotFound] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -386,6 +389,17 @@ export default function VehicleDetailView({ vehicleId }: VehicleDetailViewProps)
               <span className="font-semibold text-slate-100">Unknown</span> or{" "}
               <span className="font-semibold text-rose-200">Unavailable</span> — never invented.
             </p>
+
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-500/20"
+              >
+                <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Report Spec Correction</span>
+              </button>
+            </div>
           </div>
 
           <div className="rounded-2xl border border-slate-800/90 bg-slate-950/70 p-4">
@@ -559,6 +573,15 @@ export default function VehicleDetailView({ vehicleId }: VehicleDetailViewProps)
           </table>
         </div>
       </section>
+
+      <ReportIssueModal
+        isOpen={reportModalOpen}
+        onClose={() => setReportModalOpen(false)}
+        targetType="vehicle"
+        targetId={vehicle.id}
+        targetLabel={formatVehicleTitle(vehicle)}
+        suggestedFieldNames={TRACKED_SPEC_METADATA.map((item) => item.fieldName)}
+      />
     </div>
   );
 }

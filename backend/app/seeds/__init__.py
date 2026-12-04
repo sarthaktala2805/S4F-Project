@@ -6,6 +6,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from app.seeds.create_admin import upsert_admin_user
     from app.seeds.ev_seed_loader import (
         DEFAULT_SEED_PATH,
         TRACKED_SPEC_FIELDS,
@@ -21,6 +22,15 @@ if TYPE_CHECKING:
         OCMConfigError,
         OCMSyncSummary,
         sync_ocm_india_stations,
+    )
+    from app.seeds.sdg_seed_loader import (
+        DEFAULT_SDG_SEED_PATH,
+        SDGSeedSummary,
+        SeedSDGCatalog,
+        SeedSDGCollaborationEntry,
+        SeedSDGPartnerEntry,
+        load_and_validate_sdg_seed,
+        seed_sdg_hub,
     )
     from app.seeds.station_seed_loader import (
         DEFAULT_STATION_SEED_PATH,
@@ -55,6 +65,16 @@ _EXPORT_MODULE_MAP: dict[str, str] = {
     "OCMConfigError": "app.seeds.ocm_sync",
     "OCMSyncSummary": "app.seeds.ocm_sync",
     "sync_ocm_india_stations": "app.seeds.ocm_sync",
+    # Curated sample SDG 17 Hub seed
+    "DEFAULT_SDG_SEED_PATH": "app.seeds.sdg_seed_loader",
+    "SDGSeedSummary": "app.seeds.sdg_seed_loader",
+    "SeedSDGCatalog": "app.seeds.sdg_seed_loader",
+    "SeedSDGCollaborationEntry": "app.seeds.sdg_seed_loader",
+    "SeedSDGPartnerEntry": "app.seeds.sdg_seed_loader",
+    "load_and_validate_sdg_seed": "app.seeds.sdg_seed_loader",
+    "seed_sdg_hub": "app.seeds.sdg_seed_loader",
+    # Safe Admin bootstrap utility
+    "upsert_admin_user": "app.seeds.create_admin",
 }
 
 __all__ = list(_EXPORT_MODULE_MAP.keys())

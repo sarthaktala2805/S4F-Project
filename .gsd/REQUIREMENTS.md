@@ -33,11 +33,11 @@
 | **REQ-21** | Support **Route Preview Mode** with play/pause/speed controls and live distance/SoC telemetry. | Module 7: 3D Navigation | Milestone 4C | Complete |
 | **REQ-22** | Support **Live GPS Navigation Mode** via browser Geolocation API (`watchPosition`), updating 3D vehicle locally without polling public routing APIs per tick. | Module 7: 3D Navigation | Milestone 4C | Complete |
 | **REQ-23** | Implement JWT authentication and role-based access (`user`, `partner`, `admin`). | Foundation / Module 8 | Milestone 1B | Complete |
-| **REQ-24** | Provide User Dashboard for garage EVs, saved routes, logged journeys, and energy analytics. | Module 8: User Dashboard | Milestone 5A | Pending |
-| **REQ-25** | Provide SDG 17 Collaboration Hub directory connecting manufacturers, charging providers, universities, researchers, and renewable energy orgs. | Module 9: SDG 17 Hub | Milestone 5B | Pending |
-| **REQ-26** | Allow submitting and filtering SDG 17 partnership profiles and collaboration requests (independent of navigation). | Module 9: SDG 17 Hub | Milestone 5B | Pending |
-| **REQ-27** | Provide role-protected Admin Dashboard to manage EVs, charging stations, users, and SDG 17 partners. | Module 10: Admin Dashboard | Milestone 5C | Pending |
-| **REQ-28** | Support reviewing community correction reports, inspecting dataset provenance, and viewing/triggering ML model evaluations with real metrics. | Module 10: Admin Dashboard | Milestone 5C | Pending |
+| **REQ-24** | Provide User Dashboard for garage EVs, saved routes, logged journeys, and energy analytics. | Module 8: User Dashboard | Milestone 5A | Complete |
+| **REQ-25** | Provide SDG 17 Collaboration Hub directory connecting manufacturers, charging providers, universities, researchers, and renewable energy orgs. | Module 9: SDG 17 Hub | Milestone 5B | Complete |
+| **REQ-26** | Allow submitting and filtering SDG 17 partnership profiles and collaboration requests (independent of navigation). | Module 9: SDG 17 Hub | Milestone 5B | Complete |
+| **REQ-27** | Provide role-protected Admin Dashboard to manage EVs, charging stations, users, and SDG 17 partners. | Module 10: Admin Dashboard | Milestone 5C | Complete |
+| **REQ-28** | Support reviewing community correction reports, inspecting dataset provenance, and viewing/triggering ML model evaluations with real metrics. | Module 10: Admin Dashboard | Milestone 5C | Complete |
 
 ---
 

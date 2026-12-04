@@ -3,10 +3,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.geocode import router as geocode_router
 from app.api.v1.predict import router as predict_router
+from app.api.v1.reports import router as reports_router
 from app.api.v1.routes import router as routes_router
+from app.api.v1.sdg import router as sdg_router
 from app.api.v1.stations import router as stations_router
 from app.api.v1.vehicles import router as vehicles_router
 from app.core.config import Settings, get_settings
@@ -79,6 +83,26 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         geocode_router,
         prefix="/api/v1/geocode",
         tags=["geocode"],
+    )
+    application.include_router(
+        dashboard_router,
+        prefix="/api/v1/dashboard",
+        tags=["dashboard"],
+    )
+    application.include_router(
+        sdg_router,
+        prefix="/api/v1/sdg",
+        tags=["sdg"],
+    )
+    application.include_router(
+        reports_router,
+        prefix="/api/v1/reports",
+        tags=["reports"],
+    )
+    application.include_router(
+        admin_router,
+        prefix="/api/v1/admin",
+        tags=["admin"],
     )
 
     return application

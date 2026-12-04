@@ -56,6 +56,8 @@ const CORE_PILLARS: ReadonlyArray<CorePillar> = [
       "Open ecosystem connecting EV OEMs, charging operators, universities, researchers, and renewable energy partners to accelerate sustainable mobility.",
     badge: "Module 9 • Open Partnerships",
     icon: Globe2,
+    href: "/sdg-hub",
+    ctaLabel: "Open SDG 17 Collaboration Hub →",
   },
 ];
 
@@ -69,7 +71,7 @@ export default function HomePage() {
           <div className="space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-300">
               <ShieldCheck className="h-4 w-4" />
-              <span>Phase 1 Foundation • Open &amp; Verifiable EV Mobility</span>
+              <span>VoltPath Ecosystem • Open &amp; Verifiable EV Mobility</span>
             </div>
 
             <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
@@ -158,22 +160,36 @@ export default function HomePage() {
       </section>
 
       <section className="mt-12 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
             <BatteryCharging className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
             <div>
               <h2 className="text-base font-semibold text-slate-100">
-                Milestone 1A Foundation Active
+                VoltPath Mobility &amp; Ecosystem Platform Active
               </h2>
               <p className="text-sm text-slate-400">
-                Backend FastAPI health and database architecture are configured against{" "}
+                Manage your EV garage, saved India routes, logged journeys, and SDG 17 collaborations backed by{" "}
                 <code className="text-slate-200">{apiBaseUrl}/health</code>.
               </p>
             </div>
           </div>
-          <span className="inline-flex w-fit items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-            Strict Brand: VoltPath
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center rounded-xl bg-cyan-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-300"
+            >
+              Open User Dashboard →
+            </Link>
+            <Link
+              href="/auth"
+              className="inline-flex items-center rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors hover:border-cyan-400/60 hover:text-cyan-300"
+            >
+              Sign In / Create Account
+            </Link>
+            <span className="inline-flex w-fit items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+              Strict Brand: VoltPath
+            </span>
+          </div>
         </div>
       </section>
     </div>
