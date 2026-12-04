@@ -557,10 +557,10 @@
           "notes": "Uses Indian Light Electric Combined Charging System (LECCS / IS 17017-2-6) connector."
         }
       ],
-      "image_url": "/images/vehicles/ather-450x.webp",
-      "image_source_url": "https://www.atherenergy.com/450",
-      "image_attribution": "Ather Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "TVS",
@@ -697,10 +697,10 @@
           "notes": "Charges via portable off-board charger plugged into a standard 15A AC domestic socket."
         }
       ],
-      "image_url": "/images/vehicles/tvs-iqube.png",
-      "image_source_url": "https://www.tvsmotor.com/electric-scooters/tvs-iqube",
-      "image_attribution": "TVS Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Mahindra",
@@ -837,10 +837,10 @@
           "notes": "Supplied with 15A off-board AC charger compatible with domestic 3-pin outlets."
         }
       ],
-      "image_url": "/images/vehicles/mahindra-treo-plus.jpg",
-      "image_source_url": "https://trucks.cardekho.com/en/trucks/mahindra/treo-plus",
-      "image_attribution": "Mahindra Public Catalog Image",
-      "image_license": "Public Catalog Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Piaggio",
@@ -1257,10 +1257,10 @@
           "notes": "Uses standard Indian CCS2 high-power DC depot charging interface."
         }
       ],
-      "image_url": "/images/vehicles/tata-ultra-electric.jpg",
-      "image_source_url": "https://buses.cardekho.com/brands/tata.html",
-      "image_attribution": "Tata Motors Public Catalog Image",
-      "image_license": "Public Catalog Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Volvo Trucks",
@@ -2237,10 +2237,10 @@
           "notes": "Equipped with CCS2 charging interface."
         }
       ],
-      "image_url": "/images/vehicles/tata-ace-ev.jpg",
-      "image_source_url": "https://trucks.cardekho.com/en/trucks/tata/ace-ev",
-      "image_attribution": "Tata Motors Public Catalog Image",
-      "image_license": "Public Catalog Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Mahindra",
@@ -2377,10 +2377,10 @@
           "notes": "Charges via 15A off-board AC charger plugged into standard 3-pin power outlet."
         }
       ],
-      "image_url": "/images/vehicles/mahindra-zor-grand.jpg",
-      "image_source_url": "https://trucks.cardekho.com/en/brands/mahindra.html",
-      "image_attribution": "Mahindra Public Catalog Image",
-      "image_license": "Public Catalog Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Tata Motors",
@@ -2937,10 +2937,10 @@
           "notes": "Published specification for Mahindra XUV400 EV (EL Pro FC (39.4 kWh SUV))."
         }
       ],
-      "image_url": "/images/vehicles/mahindra-xuv400-ev.jpg",
-      "image_source_url": "https://www.cardekho.com/mahindra/xuv400-ev",
-      "image_attribution": "Mahindra Public Catalog Image",
-      "image_license": "Public Catalog Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "MG Motor",
@@ -4478,10 +4478,10 @@
           "notes": "Published specification for TVS Motor iQube (S (3.4 kWh Electric Scooter))."
         }
       ],
-      "image_url": "/images/vehicles/tvs-iqube.png",
-      "image_source_url": "https://www.tvsmotor.com/electric-scooters/tvs-iqube",
-      "image_attribution": "TVS Motor Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Bajaj Auto",
@@ -4758,10 +4758,10 @@
           "notes": "Published specification for Hero MotoCorp Vida V1 Pro (Dual Removable Battery (3.94 kWh))."
         }
       ],
-      "image_url": "/images/vehicles/hero-vida-v1-pro.jpg",
-      "image_source_url": "https://www.bikedekho.com/vida/v1-pro",
-      "image_attribution": "Hero MotoCorp Public Catalog Image",
-      "image_license": "Public Catalog Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Ultraviolette",
@@ -4898,10 +4898,10 @@
           "notes": "Published specification for Ultraviolette F77 Mach 2 (Recon (10.3 kWh Electric Motorcycle))."
         }
       ],
-      "image_url": "/images/vehicles/ultraviolette-f77-mach2.png",
-      "image_source_url": "https://www.ultraviolette.com/f77",
-      "image_attribution": "Ultraviolette Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Revolt Motors",
@@ -5038,10 +5038,10 @@
           "notes": "Published specification for Revolt Motors RV400 (Standard (3.24 kWh Electric Motorcycle))."
         }
       ],
-      "image_url": "/images/vehicles/revolt-rv400.webp",
-      "image_source_url": "https://www.revoltmotors.com/rv400",
-      "image_attribution": "Revolt Motors Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Zero Motorcycles",
@@ -5179,10 +5179,10 @@
           "notes": "Published specification for Zero Motorcycles SR/F (ZF 17.3 (Electric Sport Motorcycle))."
         }
       ],
-      "image_url": "/images/vehicles/zero-srf.png",
-      "image_source_url": "https://zeromotorcycles.com/model/zero-srf",
-      "image_attribution": "Zero Motorcycles Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Piaggio",
@@ -5459,10 +5459,10 @@
           "notes": "Published specification for Bajaj Auto RE E-Tec 9.0 (Passenger Auto Rickshaw (8.9 kWh))."
         }
       ],
-      "image_url": "/images/vehicles/bajaj-re-etec.webp",
-      "image_source_url": "https://www.bajajauto.com/three-wheelers",
-      "image_attribution": "Bajaj Auto Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Olectra Greentech",
@@ -5739,10 +5739,10 @@
           "notes": "Published specification for Switch Mobility EiV 12 (12m Low-Floor Urban Bus)."
         }
       ],
-      "image_url": "/images/vehicles/switch-eiv-12.webp",
-      "image_source_url": "https://www.switchmobilityev.com/eiv-series",
-      "image_attribution": "Switch Mobility Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "BYD",
@@ -6019,10 +6019,10 @@
           "notes": "Published specification for Tata Motors Prima E.28K (Heavy-Duty Electric Tipper Truck)."
         }
       ],
-      "image_url": "/images/vehicles/tata-prima-e28k.png",
-      "image_source_url": "https://trucks.tatamotors.com/product/prima-e28k",
-      "image_attribution": "Tata Motors Official Product Image",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Daimler Truck",
@@ -7140,10 +7140,10 @@
           "notes": "Published specification for Tata Motors Ace EV (1000 Mini-Truck Commercial (21.3 kWh))."
         }
       ],
-      "image_url": "/images/vehicles/tata-ace-ev.jpg",
-      "image_source_url": "https://trucks.cardekho.com/en/trucks/tata/ace-ev",
-      "image_attribution": "Tata Motors Public Catalog Image",
-      "image_license": "Public Catalog Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Switch Mobility",
@@ -7280,10 +7280,10 @@
           "notes": "Published specification for Switch Mobility IeV4 (Light Commercial Vehicle (32.2 kWh))."
         }
       ],
-      "image_url": "/images/vehicles/switch-iev4.jpg",
-      "image_source_url": "https://www.switchmobilityev.com/iev-series-iev4",
-      "image_attribution": "Switch Mobility Official Product Page",
-      "image_license": "Official OEM Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "Bucher Municipal",
@@ -7420,10 +7420,10 @@
           "notes": "Published specification for Bucher Municipal CityCat V20e (Special-Purpose Electric Street Sweeper (63 kWh))."
         }
       ],
-      "image_url": "/images/vehicles/bucher-citycat-v20e.jpg",
-      "image_source_url": "https://www.youtube.com/watch?v=sJ4_3L50u3k",
-      "image_attribution": "Bucher Municipal Official Showcase",
-      "image_license": "Public Product Image"
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null
     },
     {
       "make": "MG Motor",
@@ -7448,10 +7448,10 @@
       "model_3d_category": "car",
       "model_3d_asset_url": "/models/voltpath-generic-car.glb",
       "is_generic_3d_fallback": true,
-      "image_url": "/images/vehicles/mg-windsor-ev.jpg",
-      "image_source_url": "https://www.cardekho.com/mg/windsor-ev",
-      "image_attribution": "MG Motor Public Catalog Image",
-      "image_license": "Public Catalog Image",
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null,
       "provenance": [
         {
           "field_name": "battery_capacity_kwh",
@@ -8848,10 +8848,10 @@
       "model_3d_category": "two_wheeler",
       "model_3d_asset_url": "/models/voltpath-generic-two_wheeler.glb",
       "is_generic_3d_fallback": true,
-      "image_url": "/images/vehicles/ather-rizta.png",
-      "image_source_url": "https://www.atherenergy.com/rizta",
-      "image_attribution": "Ather Energy Official Product Page",
-      "image_license": "Official OEM Product Image",
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null,
       "provenance": [
         {
           "field_name": "battery_capacity_kwh",
@@ -9128,10 +9128,10 @@
       "model_3d_category": "two_wheeler",
       "model_3d_asset_url": "/models/voltpath-generic-two_wheeler.glb",
       "is_generic_3d_fallback": true,
-      "image_url": "/images/vehicles/simple-one.webp",
-      "image_source_url": "https://www.simpleenergy.in/",
-      "image_attribution": "Simple Energy Official Product Page",
-      "image_license": "Official OEM Product Image",
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null,
       "provenance": [
         {
           "field_name": "battery_capacity_kwh",
@@ -9268,10 +9268,10 @@
       "model_3d_category": "two_wheeler",
       "model_3d_asset_url": "/models/voltpath-generic-two_wheeler.glb",
       "is_generic_3d_fallback": true,
-      "image_url": "/images/vehicles/river-indie.webp",
-      "image_source_url": "https://www.rideriver.com/indie",
-      "image_attribution": "River Official Product Page",
-      "image_license": "Official OEM Product Image",
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null,
       "provenance": [
         {
           "field_name": "battery_capacity_kwh",
@@ -9688,10 +9688,10 @@
       "model_3d_category": "three_wheeler",
       "model_3d_asset_url": "/models/voltpath-generic-three_wheeler.glb",
       "is_generic_3d_fallback": true,
-      "image_url": "/images/vehicles/montra-super-auto.jpg",
-      "image_source_url": "https://www.montraelectric.com/lastmile/superauto",
-      "image_attribution": "Montra Electric Official Product Page",
-      "image_license": "Official OEM Product Image",
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null,
       "provenance": [
         {
           "field_name": "battery_capacity_kwh",
@@ -10948,10 +10948,10 @@
       "model_3d_category": "van",
       "model_3d_asset_url": "/models/voltpath-generic-van.glb",
       "is_generic_3d_fallback": true,
-      "image_url": "/images/vehicles/euler-storm-ev.webp",
-      "image_source_url": "https://www.eulermotors.com/en/storm-ev-t1500/",
-      "image_attribution": "Euler Motors Official Product Page",
-      "image_license": "Official OEM Product Image",
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null,
       "provenance": [
         {
           "field_name": "battery_capacity_kwh",
@@ -11369,10 +11369,10 @@
       "model_3d_category": "commercial",
       "model_3d_asset_url": "/models/voltpath-generic-commercial.glb",
       "is_generic_3d_fallback": true,
-      "image_url": "/images/vehicles/mahindra-everito.jpg",
-      "image_source_url": "https://www.cardekho.com/mahindra/e-verito",
-      "image_attribution": "Mahindra Public Product Image",
-      "image_license": "Public Catalog Image",
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null,
       "provenance": [
         {
           "field_name": "battery_capacity_kwh",
@@ -11649,10 +11649,10 @@
       "model_3d_category": "commercial",
       "model_3d_asset_url": "/models/voltpath-generic-commercial.glb",
       "is_generic_3d_fallback": true,
-      "image_url": "/images/vehicles/oshkosh-striker-volterra.png",
-      "image_source_url": "https://www.oshkoshairport.com/innovations/striker-volterra",
-      "image_attribution": "Oshkosh Official Product Page",
-      "image_license": "Official OEM Product Image",
+      "image_url": null,
+      "image_source_url": null,
+      "image_attribution": null,
+      "image_license": null,
       "provenance": [
         {
           "field_name": "battery_capacity_kwh",

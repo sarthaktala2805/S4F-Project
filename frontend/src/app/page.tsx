@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getApiBaseUrl } from "@/lib/vehiclesApi";
 import {
   BatteryCharging,
   Compass,
@@ -62,7 +63,7 @@ const CORE_PILLARS: ReadonlyArray<CorePillar> = [
 ];
 
 export default function HomePage() {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+  const apiBaseUrl = getApiBaseUrl();
 
   return (
     <div id="overview" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">

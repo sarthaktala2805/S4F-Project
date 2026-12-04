@@ -18,9 +18,14 @@ export class ApiError extends Error {
 }
 
 export function getApiBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_API_URL;
-  const resolved = raw && raw.trim().length > 0 ? raw.trim() : "http://localhost:8000";
-  return resolved.replace(/\/+$/, "");
+  const raw = process.env.NEXT_PUBLIC_API_URL?.trim();
+  if (raw && raw.length > 0) {
+    return raw.replace(/\/+$/, "");
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("NEXT_PUBLIC_API_URL must be configured in production builds.");
+  }
+  return "http://localhost:8000";
 }
 
 async function extractErrorDetail(response: Response): Promise<string> {

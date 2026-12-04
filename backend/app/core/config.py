@@ -4,6 +4,7 @@ import json
 from functools import lru_cache
 from typing import Annotated
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -70,6 +71,25 @@ class Settings(BaseSettings):
         if url.startswith("postgresql://"):
             return "postgresql+psycopg://" + url[len("postgresql://") :]
         return url
+
+    @model_validator(mode="after")
+    def validate_production_settings(self) -> "Settings":
+        """Reject insecure defaults and SQLite databases when ENVIRONMENT=production."""
+        if self.ENVIRONMENT.strip().lower() == "production":
+            if not self.normalized_database_url.startswith("postgresql+psycopg://"):
+                raise ValueError(
+                    "Production requires a PostgreSQL DATABASE_URL (SQLite is not permitted)."
+                )
+            secret = self.SECRET_KEY.strip()
+            if (
+                not secret
+                or secret == "voltpath-dev-only-insecure-secret-key-change-me"
+                or len(secret.encode("utf-8")) < 32
+            ):
+                raise ValueError(
+                    "Production requires a secure SECRET_KEY of at least 32 bytes."
+                )
+        return self
 
 
 @lru_cache
